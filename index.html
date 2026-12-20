@@ -2918,9 +2918,9 @@ function qGo(n){const s=sysBy(n);if(!s)return;const inp=$('#at-q'),box=$('#at-qr
 let dr=null,lt={n:null,t:0},BOUND=false,RUN=false;
 function bindAll(){
 M.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y,mv:0,rot:V.rot};M.setPointerCapture(e.pointerId)});
-M.addEventListener('pointermove',e=>{if(dr){const dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.mv=Math.max(dr.mv,Math.hypot(dx,dy));if(dr.mv>4){if(V.l==='sec'){const k=vb.w/M.clientWidth;vb.x=dr.vx-dx*k;vb.y=dr.vy-dy*k;draw()}else if(V.l==='pl')V.rot=dr.rot+dx*.008}}
+M.addEventListener('pointermove',e=>{if(dr){const dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.mv=Math.max(dr.mv,Math.hypot(dx,dy));if(dr.mv>4){if(V.l==='sec'){const k=vb.w/M.clientWidth;vb.x=dr.vx-dx*k;vb.y=dr.vy-dy*k;M.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);clearTimeout(dr.rt);dr.rt=setTimeout(draw,160)}else if(V.l==='pl')V.rot=dr.rot+dx*.008}}
  if(V.l==='pl'){const u=unp(e);$('#at-hud').textContent=u?`LAT ${deg(u.la)}°  LON ${deg(u.lo)}°`:''}});
-M.addEventListener('pointerup',e=>{const tap=dr&&dr.mv<=4;dr=null;if(!tap)return;const el=document.elementFromPoint(e.clientX,e.clientY),now=Date.now();
+M.addEventListener('pointercancel',()=>{if(dr){clearTimeout(dr.rt);dr=null;if(V.l==='sec')draw()}});M.addEventListener('pointerup',e=>{const tap=dr&&dr.mv<=4,mv=dr&&!tap;if(dr)clearTimeout(dr.rt);dr=null;if(!tap){if(mv&&V.l==='sec')draw();return}const el=document.elementFromPoint(e.clientX,e.clientY),now=Date.now();
  if(V.l==='sec'){const g=el&&el.closest('[data-s]'),n=g&&g.dataset.s;if(n&&lt.n===n&&now-lt.t<400){enter(n);return}lt={n,t:now};V.sel=n||null;draw();side()}
  else if(V.l==='sys'){const g=el&&el.closest('[data-p]'),n=g&&g.dataset.p,p=plOf(V.sys).find(x=>x.n===n);if(!p||!p.doc){V.sel=null;M.innerHTML=sysSvg();sysTick();side();return}if(lt.n===n&&now-lt.t<400){enterP(n);return}lt={n,t:now};V.sel=n;M.innerHTML=sysSvg();sysTick();side()}
  else{const u=unp(e);if(!u)return;const hit=S.missions.find(m=>m.sys===V.sys&&m.pl===V.pl&&(q=>q.z>0&&Math.hypot(q.x-u.x,q.y-u.y)<14)(proj(m.lat,m.lon)));
