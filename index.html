@@ -313,6 +313,7 @@ body{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))}
 #atlas-root .at-q{position:relative;display:inline-block}#atlas-root #at-q{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:700 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;width:150px;min-width:0}#atlas-root #at-qr{position:absolute;left:0;top:100%;margin-top:4px;z-index:30;min-width:260px;max-width:min(86vw,340px);background:var(--bg);border:1px solid var(--acc);border-radius:6px;box-shadow:0 8px 24px #000a;overflow:hidden}#atlas-root #at-qr[hidden]{display:none}#atlas-root #at-qr button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 10px;background:transparent}#atlas-root #at-qr button:last-child{border-bottom:0}#atlas-root #at-qr button.on,#atlas-root #at-qr button:hover{background:var(--btn)}#atlas-root #at-qr small{display:block;color:var(--dim);font-size:11px}#atlas-root #at-qr .none{padding:8px 10px;color:var(--dim);font-size:12px}@media(max-width:600px){#atlas-root #at-q{width:120px}}
 #atlas-root .at-date{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:700 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;width:112px}
 
+.atlink{background:none;border:0;padding:6px 2px;min-height:32px;font:inherit;font-weight:700;color:var(--acc);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;overflow-wrap:anywhere}.atlink:hover,.atlink:focus-visible{color:inherit}.atrow .hint{flex:1 1 260px}
 </style>
 </head>
 <body>
@@ -567,6 +568,20 @@ function missionsView(){
   side.append(h('button',{type:'button',class:'addm',textContent:ctx&&opList().some(o=>o.id===ctx)?'+ New mission in this operation':'+ New mission',on:{click:()=>{const x=newMission(ctx&&opList().some(o=>o.id===ctx)?ctx:null);S.missions.push(x);S.msel=x.id;S.mfilter='all';save();render()}}}));
   side.append(h('button',{type:'button',class:'addm',textContent:'+ New operation',on:{click:()=>{const x=newOperation();S.missions.push(x);S.msel=x.id;S.mfilter='all';save();render()}}}));
   return h('div',{},top,statsEl(),h('div',{class:'layout'},side,m?missionSheet(m):h('p',{class:'empty',textContent:'NO OPERATIONS ON FILE. The log awaits its first contract: add a mission, or open an operation to tie several together.'})))}
+// ===== mission location links (sheet) =====
+function atlasRow(m){
+  const op=isOp(m),hasPin=typeof ATLAS.assign==='function',ph=ATLAS.phaseLabel(m.date);
+  const link=(text,title,go)=>h('button',{type:'button',class:'atlink',title,textContent:'⌖ '+text,on:{click:go}});
+  if(m.sys)return h('div',{class:'row atrow'},h('span',{class:'hint'},'Atlas site: ',link(m.sys+' › '+m.pl+(m.land?' · '+m.land:''),'Open this site on the star atlas',()=>ATLAS.focus(m.id)),ph?' · map phase for this date: '+ph:''),
+    h('button',{type:'button',class:'csbtn atshow',textContent:'Show on star atlas',on:{click:()=>ATLAS.focus(m.id)}}),
+    isPlayer()||!hasPin?'':h('button',{type:'button',class:'csbtn',textContent:'Move pin',on:{click:()=>{ATLAS.assign(m.id);S.tab='atlas';save();render()}}}));
+  const f=ATLAS.find?ATLAS.find(m.location):null;
+  if(f)return h('div',{class:'row atrow'},h('span',{class:'hint'},(op?'Theatre':'Location')+' on the star atlas: ',link(f.sys+(f.pl?' › '+f.pl:''),'Open '+(f.pl||f.sys)+' on the star atlas',()=>ATLAS.goto(f.sys,f.pl,m.date)),op||isPlayer()||!hasPin?'':' · no site pin yet'),
+    op||isPlayer()||!hasPin?'':h('button',{type:'button',class:'csbtn',textContent:f.pl?'Pin a site here':'Place on star atlas',on:{click:()=>{ATLAS.assign(m.id);ATLAS.goto(f.sys,f.pl,m.date,true)}}}));
+  if(!op&&!isPlayer()&&hasPin)return h('div',{class:'row'},h('span',{class:'hint',textContent:'Not on the star atlas yet.'}),h('button',{type:'button',class:'csbtn',textContent:'Place on star atlas',on:{click:()=>{ATLAS.assign(m.id);S.tab='atlas';save();render()}}}));
+  return '';
+}
+// ===== end of mission location links (sheet) =====
 function missionSheet(m){
   const op=isOp(m);
   if(!Array.isArray(m.objectives))m.objectives=[];if(!Array.isArray(m.pilots))m.pilots=[]; // files from elsewhere may lack these
@@ -588,7 +603,7 @@ function missionSheet(m){
     h('div',{class:'row'},field(op?'Dates (in-universe)':'Date (in-universe)',track(bind(m,'date','text','e.g. 3052-06-14')),'wide'),
       field('Employer / contract',bind(m,'employer','text','Who hired us'),'wide'),field(op?'Theatre / region':'World / region',bind(m,'location','text','Where'),'wide')),
     op?'':h('div',{class:'row'},opSel()),
-    m.sys?h('div',{class:'row'},h('span',{class:'hint',textContent:'Atlas site: '+m.sys+' › '+m.pl+(m.land?' · '+m.land:'')+(ATLAS.phaseLabel(m.date)?' · map phase for this date: '+ATLAS.phaseLabel(m.date):'')}),h('button',{type:'button',class:'csbtn',textContent:'Show on star atlas',on:{click:()=>ATLAS.focus(m.id)}}),isPlayer()?'':h('button',{type:'button',class:'csbtn',textContent:'Move pin',on:{click:()=>{ATLAS.assign(m.id);S.tab='atlas';save();render()}}})):(!isOp(m)&&!isPlayer()?h('div',{class:'row'},h('span',{class:'hint',textContent:'Not on the star atlas yet.'}),h('button',{type:'button',class:'csbtn',textContent:'Place on star atlas',on:{click:()=>{ATLAS.assign(m.id);S.tab='atlas';save();render()}}})):''),
+    atlasRow(m),
     field(op?'Strategic situation':'Opposition / threat assessment',bind(m,'threat','text',op?'The enemy, the front, the stakes':'Expected enemy forces and rating'),'wide'),
     field(op?'Strategic overview':'Briefing',area('briefing',op?'What this campaign is for, who is involved, how it is expected to unfold…':'Contract terms, command and salvage rights, transport, intelligence…',4))));
   // 2 objectives
@@ -2058,26 +2073,41 @@ function noise(seed){
  return{vn,fbm,rdg}}
 const hx=s=>{s=String(s||'#808080').replace('#','');if(s.length===3)s=s.replace(/./g,c=>c+c);const n=parseInt(s,16)||0;return[n>>16&255,n>>8&255,n&255]},
  mx=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],c01=v=>v<0?0:v>1?1:v,sm=(a,b,v)=>{const t=c01((v-a)/(b-a));return t*t*(3-2*t)};
-// What kind of world this is, from the survey text and figures.
+// What kind of world this is. The atlas's own world type decides first; the survey notes only fill gaps.
 function kind(P){
- const t=[P.ty,P.cond,P.at,P.tp,P.hab].join(' ').toLowerCase(),m=/(-?\d+)\s*°\s*c/i.exec(String(P.tp||'').replace(/[−–]/g,'-')),T=m?+m[1]:null,
-  br=/breathable|standard/.test(t)&&!/unbreathable|not breathable/.test(t),w=+P.w||0;
- if(P.gas||/gas giant|ice giant|gas dwarf|jovian/.test(t))return/ice giant|neptun|uran/.test(t)?'icegiant':'gas';
- if(/molten|lava|volcan/.test(t))return'lava';
+ const ty=String(P.ty||'').toLowerCase(),t=[P.ty,P.cond,P.at,P.tp,P.hab].join(' ').toLowerCase(),m=/(-?\d+)\s*°\s*c/i.exec(String(P.tp||'').replace(/[−–]/g,'-')),T=m?+m[1]:null,
+  at=String(P.at||'').toLowerCase(),br=/breathable|standard/.test(at)&&!/unbreathable|not breathable/.test(at),w=+P.w||0,dense=/dense|thick|crushing|\d{2,} atm/.test(at+' '+String(P.cond||'').toLowerCase());
+ // by world type
+ if(/greenhouse|venus/.test(ty))return'cloud';
+ if(/ice giant|mini-neptune|neptun|uran/.test(ty))return'icegiant';
+ if(P.gas||/gas giant|jovian|gas dwarf/.test(ty))return'gas';
+ if(/molten|lava/.test(ty))return'lava';
+ if(/eyeball|tidally locked/.test(ty))return'eyeball';
+ if(/frozen|snowball|ice world|ice dwarf|icy/.test(ty))return w>0?'ice':'icerock';
+ if(/scorched|airless/.test(ty))return T!=null&&T>150||/scorch/.test(ty)?'hot':'rock';
+ if(/cold desert|dust|rocky world with a thin/.test(ty))return'barren';
+ if(/ocean/.test(ty))return'ocean';
+ if(/jungle|tropical|rainforest|swamp/.test(ty))return'jungle';
+ if(/arid|desert|savann?ah|dune/.test(ty))return br||w>0?'desert':'barren';
+ if(/cold terrestrial|tundra|taiga/.test(ty))return br||w>0?'cold':'barren';
+ if(/temperate|terrestrial|forest|garden|mountain/.test(ty)&&br)return w>=72?'ocean':'temperate';
+ if(/super-earth/.test(ty))return dense?'cloud':br?(w>=72?'ocean':'temperate'):T!=null&&T>150?'hot':'barren';
+ // no usable world type: read the survey notes
+ if(/molten|lava|(^|[^o])volcan/.test(t))return'lava';
  if(/scorch|sun-blasted|baked|roasted/.test(t)||T!=null&&T>180)return'hot';
- if(!br&&/greenhouse|toxic|corrosive|caustic|sulph|acid|venus|dense (cloud|atmos)|overcast|smog|crushing/.test(t))return'cloud';
+ if(!br&&/greenhouse|toxic|corrosive|caustic|sulph|acid|dense (cloud|atmos)|overcast|smog|crushing/.test(t))return'cloud';
  if(/ice|frozen|glacia|snowball|cryo/.test(t)||T!=null&&T<-60)return w>0||/ocean|sea|shell/.test(t)?'ice':'icerock';
  if(/ocean|water world|archipelago|island/.test(t)||w>=72)return'ocean';
  if(/jungle|tropic|rainforest|swamp|humid|marsh|steam/.test(t))return'jungle';
- if(/desert|arid|dune|sand|dry/.test(t))return br||w>0?'desert':'barren';
  if(/temperate/.test(t)&&br)return'temperate';
+ if(/desert|arid|dune|sand|dry/.test(t))return br||w>0?'desert':'barren';
  if(/tundra|cold|cool|subarctic|taiga|frigid/.test(t)||T!=null&&T<2)return br||w>0?'cold':'barren';
- if(br||P.mark||/temperate|habitable|garden|forest/.test(t))return'temperate';
+ if(br||P.mark||/habitable|garden|forest/.test(t))return'temperate';
  if(/airless|vacuum|exosphere|crater|moonlike|bare rock/.test(t))return'rock';
  return w>8?'temperate':'barren';
 }
-const SEA={temperate:.6,ocean:.86,jungle:.55,cold:.5,desert:.12,ice:.5};
-const CLOUD={temperate:.7,ocean:.8,jungle:.9,cold:.65,desert:.22};
+const SEA={eyeball:.45,temperate:.6,ocean:.86,jungle:.55,cold:.5,desert:.12,ice:.5};
+const CLOUD={eyeball:.45,temperate:.7,ocean:.8,jungle:.9,cold:.65,desert:.22};
 const CRATERS={rock:520,hot:380,barren:110,icerock:200};
 // A drawn map (elevation-tinted: light blue water, green to yellow to brown land) used as the layout of a world.
 // Coastlines and heights come from the map; finer detail is added on top so it stays sharp up close.
@@ -2121,21 +2151,21 @@ function* build(P,key,W,H,out,G){
  const base=sea>-1e8?sea:lo,land=Math.max(1e-6,hi-base),deep=Math.max(1e-6,sea-lo),S=38*W/FW,tint=K==='temperate'||K==='ocean'||K==='jungle'?.12:.3;
  const C={snow:hx('#eef2f4'),ice:hx('#dde8ee'),rock:hx('#776c5f'),hi:hx('#9a8f80'),beach:hx('#c9b78a'),deepS:hx('#0c2a55'),shal:hx('#2b6f99'),cloud:hx('#f3f6f7'),
   forest:hx('#2e5a2b'),grass:hx('#6d8a45'),dry:hx('#a8955f'),sand:hx('#c8a46a'),jung:hx('#1e4e22'),tundra:hx('#7b7a62'),taiga:hx('#3c5a3f'),basalt:hx('#2b2623'),lava:hx('#ff6a1a'),lavaHot:hx('#ffd35a')};
- const Ld=mx(L,[0,0,0],.45),Ll=mx(L,[255,255,255],.4),polar=G?.97:K==='cold'?.68:K==='jungle'?.97:K==='desert'?.93:K==='barren'?.88:.9;
+ const Ld=mx(L,[0,0,0],.45),Ll=mx(L,[255,255,255],.4),polar=G?.97:K==='eyeball'?.62:K==='cold'?.68:K==='jungle'?.97:K==='desert'?.93:K==='barren'?.88:.9;
  // storms on gas giants
  const st=[];if(gas)for(let s=0,ns=K==='gas'?3+(rnd()*4|0):1+(rnd()*2|0);s<ns;s++)st.push({la:(rnd()-.5)*1.6,lo:(rnd()-.5)*6.28,a:.05+rnd()*.1,b:.03+rnd()*.05,c:rnd()<.5?Ld:Ll});
  const bands=K==='gas'?8+rnd()*7:K==='icegiant'?4+rnd()*3:2.5+rnd()*2;
  // 3. colour
- for(let j=0;j<H;j++){const la=Math.asin(sl[j]);for(let i=0;i<W;i++){const k=j*W+i,x=cl[j]*co[i]+ox,y=cl[j]*so[i]+oy,z=sl[j]+oz;let c,lit=true;const lat=Math.abs(sl[j])+(gas?0:(N3.fbm(x*2.4+9,y*2.4,z*2.4,4)-.5)*.42);
+ for(let j=0;j<H;j++){const la=Math.asin(sl[j]);for(let i=0;i<W;i++){const k=j*W+i,x=cl[j]*co[i]+ox,y=cl[j]*so[i]+oy,z=sl[j]+oz;let c,lit=true;const lat=(K==='eyeball'?Math.acos(Math.max(-1,Math.min(1,cl[j]*co[i])))/(Math.PI/2)*.8:Math.abs(sl[j]))+(gas?0:(N3.fbm(x*2.4+9,y*2.4,z*2.4,4)-.5)*.42);
   if(gas){const tw=N.fbm(x*1.4,y*1.4,z*5,5)-.5,v=Math.sin(la*bands+tw*(K==='cloud'?5:3.2)),f=N2.fbm(x*3,y*3,z*20,3);
    c=mx(Ld,Ll,c01(.5+.5*v));c=mx(c,K==='gas'?mx(L,[176,96,58],.35):Ll,c01((f-.5)*2.4)*.45);c=mx(c,mx(Ld,[0,0,0],.2),sm(.75,1,lat)*.5);
    for(const s of st){const dl=Math.atan2(Math.sin(co[i]===0?0:Math.atan2(so[i],co[i])-s.lo),Math.cos(Math.atan2(so[i],co[i])-s.lo)),e=Math.hypot((la-s.la)/s.b,dl/s.a);if(e<1.4)c=mx(c,e<1?s.c:Ll,e<1?.8*(1-e*e*.4):(1.4-e)*.8)}
    lit=false}
   else{const h=hg[k],gx=hg[j*W+(i+1)%W]-hg[j*W+(i-1+W)%W],gy=(j>0?hg[k-W]:h)-(j<H-1?hg[k+W]:h),shade=Math.max(.5,Math.min(1.4,1+(gy*.8-gx*.6)*S));
-   if(h<sea){const d=(sea-h)/deep;c=mx(C.shal,C.deepS,sm(0,.35,d));if(K==='ice'||lat>polar+(K==='cold'?.12:.04)&&K!=='jungle')c=mx(C.ice,hx('#c7d6df'),N.vn(x*20,y*20,z*20)*.6);else if(K==='cold'&&lat>polar-.02)c=mx(c,C.ice,.55);lit=false}
+   if(h<sea){const d=(sea-h)/deep;c=mx(C.shal,C.deepS,sm(0,.35,d));if(K==='ice'||lat>polar+(K==='cold'?.12:K==='eyeball'?0:.04)&&K!=='jungle')c=mx(C.ice,hx('#c7d6df'),N.vn(x*20,y*20,z*20)*.6);else if(K==='cold'&&lat>polar-.02)c=mx(c,C.ice,.55);lit=false}
    else{const e=(h-base)/land,m=N3.fbm(x*2.2,y*2.2,z*2.2,3),tt=lat+e*.1;
     switch(K){
-     case'temperate':case'ocean':c=tt>polar?C.snow:mx(mx(C.dry,C.grass,sm(.35,.5,m)),C.forest,sm(.5,.64,m));if(lat<.3&&m<.42)c=mx(c,C.sand,sm(.42,.3,m));if(e<.02&&sea>-1e8)c=mx(C.beach,c,e/.02);c=mx(c,C.rock,sm(.45,.7,e));if(e>.78&&tt<polar+.2)c=mx(c,C.snow,sm(.78,.9,e));break;
+     case'temperate':case'ocean':case'eyeball':c=tt>polar?C.snow:mx(mx(C.dry,C.grass,sm(.35,.5,m)),C.forest,sm(.5,.64,m));if(lat<.3&&m<.42)c=mx(c,C.sand,sm(.42,.3,m));if(e<.02&&sea>-1e8)c=mx(C.beach,c,e/.02);c=mx(c,C.rock,sm(.45,.7,e));if(e>.78&&tt<polar+.2)c=mx(c,C.snow,sm(.78,.9,e));break;
      case'jungle':c=mx(C.jung,C.forest,sm(.4,.6,m));c=mx(c,hx('#3d5a2f'),sm(.62,.75,m)*.6);if(e<.015&&sea>-1e8)c=mx(C.beach,c,e/.015);c=mx(c,C.rock,sm(.55,.8,e));if(tt>polar)c=C.snow;break;
      case'cold':c=tt>polar?C.snow:mx(C.tundra,C.taiga,sm(.45,.6,m));c=mx(c,C.rock,sm(.4,.65,e));if(e>.6)c=mx(c,C.snow,sm(.6,.75,e));break;
      case'desert':{const dn=.5+.5*Math.sin(x*60+y*35+N.vn(x*8,y*8,z*8)*9);c=mx(C.sand,mx(C.sand,[150,110,70],.35),dn*.45);c=mx(c,mx(C.dry,L,.3),sm(.25,.45,e));c=mx(c,hx('#8a6a4a'),sm(.45,.75,e));if(e<.05&&m>.55)c=mx(c,hx('#ddd2b6'),.7);if(tt>polar+.06)c=C.snow;break}
@@ -2185,6 +2215,7 @@ function drawGlobe(){
    w0=(1-fu)*(1-fv),w1=fu*(1-fv),w2=(1-fu)*fv,w3=fu*fv,k=kk[n],t=pos[n];
   o[t]=(d[a]*w0+d[b]*w1+d[c]*w2+d[e]*w3)*k;o[t+1]=(d[a+1]*w0+d[b+1]*w1+d[c+1]*w2+d[e+1]*w3)*k;o[t+2]=(d[a+2]*w0+d[b+2]*w1+d[c+2]*w2+d[e+2]*w3)*k;o[t+3]=255}
  GB.x.putImageData(img,0,0);ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(GB.c,cx-R,cy-R,2*R,2*R);GBT=GBT*.8+(performance.now()-t0)*.2}
+/* ===== end of planet surfaces ===== */
 const rng=s=>{let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=h;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 const sysBy=n=>SYS.find(s=>s.n===n),plOf=n=>PL[n]||[];
 /* SOUTHERN EXPANSION: ROM survey data for the 150 ly ring south and east of Melville */
@@ -3101,9 +3132,48 @@ ROOT.addEventListener('change',e=>{if(e.target.dataset.assign&&!ATRO()){V.assign
 ROOT.addEventListener('input',e=>{if(ATRO())return;if(e.target.id==='at-date'){const dv=e.target.value.trim();if(dv!==''&&!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(dv))return;CDset(dv);if(V.follow){applyFollow();redrawAll()}return}const m=curM(),f=e.target.dataset.f;if(m&&f){m[f]=e.target.value;save();if(f==='status')side()}});
 }
 let last=0;function loop(ts){if(!RUN)return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(!RM){if(V.l==='sys'){V.t+=dt;sysTick()}else if(V.l==='pl'){V.t+=dt;if(V.spin&&!dr)V.rot+=dt*.12}}if(V.l==='pl')plTick();requestAnimationFrame(loop)}
-const FOCUS=id=>{const m=(S.missions||[]).find(x=>x.id===id);if(!m||!m.sys)return;{const p=phaseFor(m.date);if(p!=null){V.ph=p;V.follow=false}}V.mid=id;V.sys=m.sys;V.pl=m.pl;V.l='pl';V.rot=-(m.lon||0);S.tab='atlas';save();render()};
+const FOCUS=id=>{const m=(S.missions||[]).find(x=>x.id===id);if(!m||!m.sys)return;{const p=phaseFor(m.date);if(p!=null){V.ph=p;V.follow=false;V.held=true}}V.mid=id;V.sys=m.sys;V.pl=m.pl;V.l='pl';V.rot=-(m.lon||0);S.tab='atlas';save();render()};
+
+/* ===== mission location links ===== */
+const LOC=(()=>{let IX=null,MAXN=1;const CACHE=new Map();
+ const nm=t=>String(t==null?'':t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’‘\x60]/g,"'").replace(/[^a-z0-9']+/g,' ').trim();
+ const strip=t=>String(t||'').replace(/\s*\([^)]*\)\s*$/,'');
+ const add=(m,k,v)=>{if(!k)return;MAXN=Math.max(MAXN,k.split(' ').length);(m.get(k)||m.set(k,[]).get(k)).push(v)};
+ const build=()=>{const sy=new Map(),pl=new Map(),pc=new Map();
+  SYS.forEach(s=>{const f=nm(s.n);add(sy,f,{s,full:1});const b=nm(strip(s.n));if(b&&b!==f)add(sy,b,{s,full:0})});
+  Object.keys(PL).forEach(k=>{if(!sysBy(k))return;(PL[k]||[]).forEach(p=>{if(!p||p.belt||!p.n)return;add(pl,nm(p.n),{sys:k,pl:p.n});
+   [p.cap,...(p.lm||[]),...(p.loc||[]).map(x=>x&&x[0])].forEach(c=>{if(!c)return;const f=nm(c);add(pc,f,{sys:k,pl:p.n});const b=nm(strip(c));if(b&&b!==f)add(pc,b,{sys:k,pl:p.n})})})});
+  return{sy,pl,pc}};
+ // Where the campaign is: the middle of the pinned missions, else the middle of the chart.
+ const ref=()=>{let x=0,y=0,n=0;(S.missions||[]).forEach(m=>{const s=m&&m.sys&&sysBy(m.sys);if(s&&s.sx!=null){x+=s.sx;y+=s.sy;n++}});return n?{x:x/n,y:y/n}:{x:0,y:0}};
+ const dist=(s,r)=>s&&s.sx!=null?Math.hypot(s.sx-r.x,s.sy-r.y):1e9;
+ const live=p=>p&&(p.cap||/habitable/i.test(p.mark||'')||(p.w>0&&/breathable/i.test(p.at||'')&&!/unbreathable|not breathable/i.test(p.at||'')));
+ const mainWorld=sys=>{const a=(PL[sys]||[]).filter(live);return a.length===1?a[0].n:null};
+ const find=text=>{const t=String(text==null?'':text).trim();if(!t)return null;if(CACHE.has(t))return CACHE.get(t);
+  if(!IX)IX=build();
+  const raw=t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘\x60]/g,"'").split(/[^A-Za-z0-9']+/).filter(Boolean),low=raw.map(w=>w.toLowerCase());
+  const hits={pl:[],sy:[],pc:[]},caps=/[A-Z]/.test(t);
+  for(let i=0;i<low.length;i++)for(let n=Math.min(MAXN,low.length-i);n>=1;n--){
+   // A one-word name in lower case only counts in an all-lower-case entry, and only if it is 5 letters or more, so "home" or "dawn" in a sentence is not a world.
+   if(n===1&&/^[a-z]/.test(raw[i])&&(caps||raw[i].length<5))continue;
+   if(n===1&&/^(?:[ivx]+|\d+)$/i.test(raw[i]))continue;
+   const k=low.slice(i,i+n).join(' ');for(const w of ['pl','sy','pc']){const c=IX[w].get(k);if(c)hits[w].push({i,n,c})}}
+  const r=ref(),near=(a,f)=>a.slice().sort((x,y)=>dist(sysBy(f(x)),r)-dist(sysBy(f(y)),r))[0];
+  const named=new Set(hits.sy.flatMap(h=>h.c.map(c=>c.s.n)));
+  let out=null;
+  if(hits.pl.length){const h=hits.pl.slice().sort((a,b)=>b.n-a.n||a.i-b.i)[0];const inSys=h.c.filter(c=>named.has(c.sys));const c=inSys.length?inSys[0]:near(h.c,c=>c.sys);out={sys:c.sys,pl:c.pl}}
+  if(!out){const pc=hits.pc.flatMap(h=>h.c).filter(c=>named.has(c.sys));if(pc.length)out={sys:pc[0].sys,pl:pc[0].pl}}
+  if(!out&&hits.sy.length){
+   const strong=h=>h.n>1||h.c.some(c=>c.full&&/\(/.test(c.s.n))||low[h.i].length>=6;
+   const h=hits.sy.slice().sort((a,b)=>(strong(b)-strong(a))||b.n-a.n||a.i-b.i)[0];
+   const full=h.c.filter(c=>c.full),c=near(full.length?full:h.c,c=>c.s.n);out={sys:c.s.n,pl:mainWorld(c.s.n)}}
+  if(!out&&hits.pc.length){const h=hits.pc.slice().sort((a,b)=>b.n-a.n||a.i-b.i)[0];const c=near(h.c,c=>c.sys);out={sys:c.sys,pl:c.pl}}
+  if(CACHE.size>300)CACHE.clear();CACHE.set(t,out);return out};
+ return find})();
+const GOTO=(sys,pl,date,keep)=>{const q0=sysBy(sys);if(!q0)return;const m={sys,pl:(pl&&(PL[sys]||[]).some(p=>p.n===pl))?pl:null,date,lon:0};if(!keep)V.assign=null;{const p=phaseFor(m.date);if(p!=null){V.ph=p;V.follow=false;V.held=true}}V.mid=null;V.sys=m.sys;V.pl=m.pl;V.sel=m.pl;V.l=m.pl?'pl':'sys';if(q0.sx!=null&&typeof vb!=='undefined'){const w=60;vb.w=w;vb.h=w*.75;vb.x=q0.sx-w/2;vb.y=q0.sy-vb.h/2}V.rot=-(m.lon||0);S.tab='atlas';save();render()};
+/* ===== end of mission location links ===== */
 return{mount(host){if(!ROOT){ROOT=document.createElement('div');ROOT.id='atlas-root';ROOT.innerHTML=AT_HTML;M=ROOT.querySelector('#at-m')}
- host.append(ROOT);ROOT.classList.toggle('ro',ATRO());if(!BOUND){bindAll();BOUND=true;CDseed();V.follow=true}applyFollow();RUN=true;last=0;{const was=V.add;go(V.l);if(was&&V.l==='pl'&&!ATRO()){V.add=true;M.classList.add('add');side()}}requestAnimationFrame(loop)},stop(){RUN=false},focus:FOCUS,phaseLabel,assign(id){V.assign=id}};
+ host.append(ROOT);ROOT.classList.toggle('ro',ATRO());if(!BOUND){bindAll();BOUND=true;CDseed();if(!V.held)V.follow=true}applyFollow();RUN=true;last=0;{const was=V.add;go(V.l);if(was&&V.l==='pl'&&!ATRO()){V.add=true;M.classList.add('add');side()}}requestAnimationFrame(loop)},stop(){RUN=false},focus:FOCUS,phaseLabel,find:LOC,goto:GOTO,assign(id){V.assign=id}};
 })();
 render();feedRender();
 </script>
@@ -3210,7 +3280,7 @@ var SOLO = (() => {
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), isStr = (v, max) => typeof v === 'string' && v.length <= max;
   const rnd = n => { const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
   const hex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => x.toString(16).padStart(2, '0')).join('');
-  const pkey = name => 'p_' + String(name || '').trim().toLowerCase();
+  const pkey = name => 'p_' + String(name || '').trim().toLowerCase(), meKey = me => me.key || pkey(me.name);
   const DB = { get sidejobs() { return S.sidejobs; }, set sidejobs(v) { S.sidejobs = v; }, get state() { if (!isObj(S.company)) S.company = {}; return S; } };
   const PREGEN = [{"title":"Convoy escort","kind":"gunnery","places":3,"brief":"A haulier is moving spare parts overland and has already lost one truck on this route. Ride along until the trucks are through the gates.","pay":"15,000 C-bills each, plus a crate of parts if every truck arrives.","notes":"Clean: Full pay and the parts crate.\nComplication: One truck is lost. Pay drops by a third and there is no crate.\nGoes wrong: Ambushed on the road. Armour damage to the ’Mech, half pay."},{"title":"Pirate camp sweep","kind":"gunnery","places":3,"brief":"Bandits have dug in at an abandoned mine and are stripping farms for supplies. Clear them out.","pay":"20,000 C-bills each and salvage rights on whatever they leave.","notes":"Clean: Full pay and salvage worth about 10,000 C-bills.\nComplication: The pirates escape with their loot. Pay, but no salvage.\nGoes wrong: They were better armed than reported. Heavy armour damage, no pay."},{"title":"Bar bouncer on payday","kind":"gunnery","places":0,"brief":"Payday, two rival garrison units and one bar. The owner wants somebody large standing by the door.","pay":"2,000 C-bills each, free drinks, and whatever you overhear.","notes":"Clean: Pay, plus one useful rumour from the GM.\nComplication: An officer got thrown out and holds a grudge. −1 on the next job involving the garrison.\nGoes wrong: The bar is wrecked. The outfit pays 5,000 C-bills in damages."},{"title":"Arena exhibition match","kind":"gunnery","places":1,"brief":"A local promoter needs a name to fill a card. Live fire at reduced power, or so the contract says.","pay":"25,000 C-bills to show up, double to win.","notes":"Clean: Wins: double purse.\nComplication: Loses: appearance fee only, minor armour damage.\nGoes wrong: The opponent fired at full power. Armour and internal damage, the pilot takes 1 hit, appearance fee only."},{"title":"Guard the water plant","kind":"gunnery","places":2,"brief":"Somebody has been testing the fences at a purification plant at night. Stay until they try it properly.","pay":"12,000 C-bills each and the gratitude of the district.","notes":"Clean: Full pay. The district is friendly.\nComplication: The intruders were thirsty locals. Paid, and the pilot decides whether to turn them in.\nGoes wrong: A pump is destroyed on the pilot’s watch. No pay."},{"title":"Bounty: the deserter","kind":"gunnery","places":1,"brief":"A militia MechWarrior walked off with his ’Mech and is holed up in the hills. The militia wants the machine more than the man.","pay":"40,000 C-bills for the ’Mech in one piece, 15,000 if it is not.","notes":"Clean: ’Mech recovered intact: 40,000 C-bills.\nComplication: ’Mech damaged in the capture: 15,000 C-bills.\nGoes wrong: He gets away. Armour damage, no pay."},{"title":"Live-fire instructor","kind":"gunnery","places":2,"brief":"Green militia gunners need someone to shoot near them, not at them.","pay":"8,000 C-bills each and a friend in the militia.","notes":"Clean: Pay, and the militia reloads the pilot’s ammunition for free once.\nComplication: A near miss. Pay, no favour.\nGoes wrong: A trainee is hurt. No pay, and the militia will not hire the outfit again this contract."},{"title":"Debt collection","kind":"gunnery","places":1,"brief":"A lender wants a machine shop to remember what it owes. Standing outside in a ’Mech should do it.","pay":"10% of whatever is collected, about 18,000 C-bills.","notes":"Clean: Collects in full: about 18,000 C-bills.\nComplication: The shop had already paid and the lender lied. Half pay.\nGoes wrong: The town’s mechanics refuse to work for the outfit. Repairs cost 10% more until the next major mission."},{"title":"Big game cull","kind":"gunnery","places":0,"brief":"Something large is eating livestock and walking through power lines. The ranchers have pooled their money.","pay":"5,000 C-bills each, and the ranchers will talk about it for years.","notes":"Clean: Pay, and a trophy for the hangar wall.\nComplication: There were two of them. Minor armour damage, still paid.\nGoes wrong: The herd stampedes. Armour damage, no pay."},{"title":"Tow the wreck home","kind":"gunnery","places":2,"brief":"There is a ’Mech wreck out on an old battlefield. Others know about it too. Hold the site while the crew cuts.","pay":"First pick of one component from the wreck.","notes":"Clean: First pick of one component from the wreck.\nComplication: A rival crew turns up. The GM picks the component.\nGoes wrong: The ammunition bin cooks off. Armour damage, nothing recovered."},{"title":"Strike line standoff","kind":"gunnery","places":2,"brief":"Management wants armed presence at the factory gate. The strikers want to know whose side you are on.","pay":"20,000 C-bills each from management. The union has not made an offer yet.","notes":"Clean: Pay, and nothing happens.\nComplication: A scuffle. Paid, but −1 on the next job in town.\nGoes wrong: A shot is fired and the outfit is named on every broadcast. No pay, −1 on all local jobs next week."},{"title":"Stand in for the garrison","kind":"gunnery","places":3,"brief":"The garrison commander is short on patrols this week and would rather nobody upstairs found out.","pay":"Fuel and ammunition from garrison stores, off the books.","notes":"Clean: A full fuel and ammunition resupply from garrison stores.\nComplication: An inspector turns up. Half the supplies.\nGoes wrong: The outfit lands on an audit list. Nothing, and −1 on the next garrison job."},{"title":"Recover a survey drone","kind":"piloting","places":1,"brief":"A mining company lost a drone in the badlands and will not say what it was photographing.","pay":"35,000 C-bills, or a favour from the company.","notes":"Clean: Full pay.\nComplication: The images show something the company should not have. Paid, and the GM gets a plot hook.\nGoes wrong: The drone is gone and the walk home is rough. Minor armour damage, no pay."},{"title":"Map the back road","kind":"piloting","places":2,"brief":"A trader wants a route through the hills that does not cross a checkpoint. Walk it and mark it.","pay":"10,000 C-bills each and free passage later.","notes":"Clean: Pay and free passage later.\nComplication: The route crosses guarded land. Half pay.\nGoes wrong: A slope gives way. Armour damage, no pay."},{"title":"Night courier","kind":"piloting","places":1,"brief":"One sealed case, one address, before sunrise. Do not open it and do not be followed.","pay":"18,000 C-bills on delivery.","notes":"Clean: Delivered: 18,000 C-bills.\nComplication: The address was empty and watched. Delivered late, half pay.\nGoes wrong: The case is taken. No pay, and −1 on this client’s next job."},{"title":"Find the missing prospector","kind":"piloting","places":2,"brief":"An old prospector missed her radio check three days ago. Her daughter is paying for the search.","pay":"6,000 C-bills and a copy of her maps.","notes":"Clean: Found. Pay and her maps, which the GM turns into one piece of intel.\nComplication: She is alive but refuses to leave her find. Pay, no maps.\nGoes wrong: No trace of her. No pay."},{"title":"Count the tanks","kind":"piloting","places":1,"brief":"A client wants to know how many vehicles are parked behind a certain warehouse. Numbers and types only.","pay":"15,000 C-bills, more with pictures.","notes":"Clean: An accurate count: 15,000 C-bills, 20,000 with pictures.\nComplication: A sentry saw the pilot. Paid, but −1 on the next job against the same target.\nGoes wrong: The pilot is photographed instead. No pay."},{"title":"Storm rescue","kind":"piloting","places":0,"brief":"A crawler full of passengers is stuck in bad weather. Anything with legs is welcome.","pay":"No pay. The district will owe you one.","notes":"Clean: Everyone saved. The district gives the outfit one free repair.\nComplication: People or cargo, not both. Still a free repair, but someone is angry.\nGoes wrong: The rescuers need rescuing. Armour damage and the pilot takes 1 hit."},{"title":"Tail the quartermaster","kind":"piloting","places":1,"brief":"Supplies keep vanishing and the garrison suspects one of its own. Follow him without being seen.","pay":"12,000 C-bills and a quiet word of thanks.","notes":"Clean: Caught. Full pay.\nComplication: He is stealing medicine for a clinic. Paid, and the pilot decides whether to report him.\nGoes wrong: The tail is spotted. No pay."},{"title":"Test pilot wanted","kind":"piloting","places":1,"brief":"A workshop has rebuilt a gyro from three others and would like somebody else to try it first.","pay":"15,000 C-bills, and a discount on repairs if it works.","notes":"Clean: It works. Pay and a 10% repair discount until the next major mission.\nComplication: It wobbles and the ’Mech falls once. Minor armour damage, still paid.\nGoes wrong: The gyro fails. Armour damage, the pilot takes 1 hit, no pay."},{"title":"Overland race","kind":"piloting","places":0,"brief":"Locals run a ’Mech race across rough country. No weapons, few rules, heavy betting.","pay":"30,000 C-bills to the winner. Everyone gets a meal.","notes":"Clean: Wins: 30,000 C-bills.\nComplication: A good race but no win. The meal only.\nGoes wrong: A fall near the crowd. Armour damage and the pilot takes 1 hit."},{"title":"Borrow a transponder","kind":"piloting","places":1,"brief":"A shipping clerk keeps a spare DropPort transponder in a desk. The client would like it for one night.","pay":"22,000 C-bills, and it must be back by morning.","notes":"Clean: Borrowed and returned: 22,000 C-bills.\nComplication: The clerk saw a face. Still paid.\nGoes wrong: An alarm. No pay, and the DropPort is closed to the outfit for a week."},{"title":"Sweep for old mines","kind":"piloting","places":2,"brief":"A farming co-op wants to plant a field that was fought over long ago. Walk it first, carefully.","pay":"9,000 C-bills each and fresh food for the outfit.","notes":"Clean: Field cleared. Pay and fresh food.\nComplication: A sealed bunker under the field. Paid, and the GM gets a plot hook.\nGoes wrong: A mine. Leg armour damage, no pay."},{"title":"Listen to the wrong frequency","kind":"piloting","places":2,"brief":"Someone is transmitting in short bursts from the high ground. Find the spot and do not disturb it.","pay":"14,000 C-bills each for a location.","notes":"Clean: Found. Full pay.\nComplication: The transmitter is aimed at the outfit’s own camp. Paid, and the GM gets a plot hook.\nGoes wrong: The operator is gone and the set is smashed. No pay."}];
   // ---- from server.js ----
@@ -3239,6 +3309,7 @@ if (!isObj(DB.sidejobs)) DB.sidejobs = {};
   if (!Number.isInteger(sj.limit) || sj.limit < 1) sj.limit = 1;
   if (typeof sj.open !== 'boolean') sj.open = true;
   sj.show = true; // one person runs this page, so the tab is never hidden
+  const idk = x => { if (x && /^p_/.test(x.by) && x.pilotId) x.by = 'id_' + x.pilotId; }; sj.jobs.forEach(j => { idk(j); (j.helpers || []).forEach(idk); }); // jobs saved before pilots were keyed by roster entry
 }
 }
 // Joining someone else's job uses up a job for the week, the same as filing one.
@@ -3251,7 +3322,7 @@ function sjView(me) {
   const sj = DB.sidejobs, out = { week: sj.week, open: sj.open, limit: sj.limit, help: sj.help, show: sj.show, rules: SJ_RULES, jobs: [], posts: [] };
   if (me.role === 'gm') { out.jobs = sj.jobs; out.posts = sj.posts.map(p => Object.assign({}, p, { left: sjLeft(p), takers: sjTakers(p.id).map(j => ({ name: j.byName, secret: j.secret })) })); return out; }
   if (!sj.show) return { show: false, week: sj.week, open: false, limit: sj.limit, help: sj.help, rules: SJ_RULES, used: 0, jobs: [], posts: [] }; // hidden: players get nothing
-  const key = pkey(me.name);
+  const key = meKey(me);
   out.used = sjUsed(key);
   // A secret job still uses a place, so others can see that a posting is taken, but not by whom.
   out.posts = sj.posts.map(p => { const t = sjTakers(p.id); return { id: p.id, title: p.title, kind: p.kind, brief: p.brief, pay: p.pay, places: p.places, left: sjLeft(p),
@@ -3274,7 +3345,7 @@ function sjView(me) {
 }
 const sjFail = (code, msg) => { const e = new Error(msg); e.code = code; return e; };
 function sjAct(me, b) {
-  const sj = DB.sidejobs, gm = me.role === 'gm', key = gm ? '' : pkey(me.name);
+  const sj = DB.sidejobs, gm = me.role === 'gm', key = gm ? '' : meKey(me);
   const txt = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n) : '';
   const find = () => { const j = sj.jobs.find(x => x.id === b.id); if (!j || (!gm && j.by !== key)) throw sjFail(404, 'That side job no longer exists.'); return j; };
   const gmOnly = () => { if (!gm) throw sjFail(403, 'Only the GM can do that.'); };
@@ -3748,13 +3819,15 @@ var api = async function (p, opt) {
     h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: on(), on: { change: e => { lsSet(ON, e.target.checked ? '1' : '0'); if (!e.target.checked && S.tab === 'sidejobs') S.tab = 'missions'; render(); } } }), h('span', { textContent: 'Show the Local Postings tab' })));
   render = function () {
     if (!on() && S.tab === 'sidejobs') S.tab = 'missions';
-    if (S.tab !== 'sidejobs' && ME.role !== 'gm') seat(GM); // other tabs always run as the GM
+    if (ME.role !== 'gm') { const p = S.pilots.find(x => x.id === ME.pilotId); if (S.tab !== 'sidejobs' || !p || p.kia) seat(GM); } // other tabs always run as the GM
+    if (S.tab === 'sidejobs') adopt({ you: ME, sidejobs: SOLO.view(ME) }); // the campaign may have been purged or restored since the last look
     r1();
     if (!on()) [...$('#tabs').children].filter(b => b.textContent.startsWith('Local Postings')).forEach(b => b.remove());
     if (S.tab === 'missions') $('#app').append(toggle());
     if (S.tab !== 'sidejobs') return;
-    const app = $('#app'), sel = h('select', { 'aria-label': 'Acting as', on: { change: e => { const p = S.pilots.find(x => x.id === e.target.value); seat(p ? { role: 'player', name: p.name || 'Unnamed', pilotId: p.id } : GM); render(); } } },
-      h('option', { value: '', textContent: 'GM: post jobs, roll and rule' }), ...S.pilots.filter(p => !p.kia).map(p => h('option', { value: p.id, textContent: (p.name || 'Unnamed') + (p.mia ? ' (MIA)' : '') + ': file or join jobs' })));
+    const app = $('#app'), sel = h('select', { 'aria-label': 'Acting as', on: { change: e => { const p = S.pilots.find(x => x.id === e.target.value); seat(p ? { role: 'player', name: p.name || 'Unnamed', pilotId: p.id, key: 'id_' + p.id } : GM); render(); } } },
+      h('option', { value: '', textContent: 'GM: post jobs, roll and rule' }), ...S.pilots.filter(p => !p.kia).map(p => { const nm = p.name || 'Unnamed', twin = S.pilots.filter(q => !q.kia && (q.name || 'Unnamed').toLowerCase() === nm.toLowerCase()).length > 1, mech = p.mech && p.mech.name;
+        return h('option', { value: p.id, textContent: nm + (twin ? ' · ' + (mech || 'no ’Mech') : '') + (p.mia ? ' (MIA)' : '') + ': file or join jobs' }); }));
     sel.value = ME.role === 'gm' ? '' : ME.pilotId;
     app.prepend(h('div', { id: 'sjas' }, h('b', { textContent: 'ACTING AS' }), sel));
     app.querySelectorAll('label.ck').forEach(l => { if (/Players can see Local Postings/.test(l.textContent)) l.remove(); });

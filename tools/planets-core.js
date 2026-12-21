@@ -15,26 +15,41 @@ function noise(seed){
  return{vn,fbm,rdg}}
 const hx=s=>{s=String(s||'#808080').replace('#','');if(s.length===3)s=s.replace(/./g,c=>c+c);const n=parseInt(s,16)||0;return[n>>16&255,n>>8&255,n&255]},
  mx=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],c01=v=>v<0?0:v>1?1:v,sm=(a,b,v)=>{const t=c01((v-a)/(b-a));return t*t*(3-2*t)};
-// What kind of world this is, from the survey text and figures.
+// What kind of world this is. The atlas's own world type decides first; the survey notes only fill gaps.
 function kind(P){
- const t=[P.ty,P.cond,P.at,P.tp,P.hab].join(' ').toLowerCase(),m=/(-?\d+)\s*°\s*c/i.exec(String(P.tp||'').replace(/[−–]/g,'-')),T=m?+m[1]:null,
-  br=/breathable|standard/.test(t)&&!/unbreathable|not breathable/.test(t),w=+P.w||0;
- if(P.gas||/gas giant|ice giant|gas dwarf|jovian/.test(t))return/ice giant|neptun|uran/.test(t)?'icegiant':'gas';
- if(/molten|lava|volcan/.test(t))return'lava';
+ const ty=String(P.ty||'').toLowerCase(),t=[P.ty,P.cond,P.at,P.tp,P.hab].join(' ').toLowerCase(),m=/(-?\d+)\s*°\s*c/i.exec(String(P.tp||'').replace(/[−–]/g,'-')),T=m?+m[1]:null,
+  at=String(P.at||'').toLowerCase(),br=/breathable|standard/.test(at)&&!/unbreathable|not breathable/.test(at),w=+P.w||0,dense=/dense|thick|crushing|\d{2,} atm/.test(at+' '+String(P.cond||'').toLowerCase());
+ // by world type
+ if(/greenhouse|venus/.test(ty))return'cloud';
+ if(/ice giant|mini-neptune|neptun|uran/.test(ty))return'icegiant';
+ if(P.gas||/gas giant|jovian|gas dwarf/.test(ty))return'gas';
+ if(/molten|lava/.test(ty))return'lava';
+ if(/eyeball|tidally locked/.test(ty))return'eyeball';
+ if(/frozen|snowball|ice world|ice dwarf|icy/.test(ty))return w>0?'ice':'icerock';
+ if(/scorched|airless/.test(ty))return T!=null&&T>150||/scorch/.test(ty)?'hot':'rock';
+ if(/cold desert|dust|rocky world with a thin/.test(ty))return'barren';
+ if(/ocean/.test(ty))return'ocean';
+ if(/jungle|tropical|rainforest|swamp/.test(ty))return'jungle';
+ if(/arid|desert|savann?ah|dune/.test(ty))return br||w>0?'desert':'barren';
+ if(/cold terrestrial|tundra|taiga/.test(ty))return br||w>0?'cold':'barren';
+ if(/temperate|terrestrial|forest|garden|mountain/.test(ty)&&br)return w>=72?'ocean':'temperate';
+ if(/super-earth/.test(ty))return dense?'cloud':br?(w>=72?'ocean':'temperate'):T!=null&&T>150?'hot':'barren';
+ // no usable world type: read the survey notes
+ if(/molten|lava|(^|[^o])volcan/.test(t))return'lava';
  if(/scorch|sun-blasted|baked|roasted/.test(t)||T!=null&&T>180)return'hot';
- if(!br&&/greenhouse|toxic|corrosive|caustic|sulph|acid|venus|dense (cloud|atmos)|overcast|smog|crushing/.test(t))return'cloud';
+ if(!br&&/greenhouse|toxic|corrosive|caustic|sulph|acid|dense (cloud|atmos)|overcast|smog|crushing/.test(t))return'cloud';
  if(/ice|frozen|glacia|snowball|cryo/.test(t)||T!=null&&T<-60)return w>0||/ocean|sea|shell/.test(t)?'ice':'icerock';
  if(/ocean|water world|archipelago|island/.test(t)||w>=72)return'ocean';
  if(/jungle|tropic|rainforest|swamp|humid|marsh|steam/.test(t))return'jungle';
- if(/desert|arid|dune|sand|dry/.test(t))return br||w>0?'desert':'barren';
  if(/temperate/.test(t)&&br)return'temperate';
+ if(/desert|arid|dune|sand|dry/.test(t))return br||w>0?'desert':'barren';
  if(/tundra|cold|cool|subarctic|taiga|frigid/.test(t)||T!=null&&T<2)return br||w>0?'cold':'barren';
- if(br||P.mark||/temperate|habitable|garden|forest/.test(t))return'temperate';
+ if(br||P.mark||/habitable|garden|forest/.test(t))return'temperate';
  if(/airless|vacuum|exosphere|crater|moonlike|bare rock/.test(t))return'rock';
  return w>8?'temperate':'barren';
 }
-const SEA={temperate:.6,ocean:.86,jungle:.55,cold:.5,desert:.12,ice:.5};
-const CLOUD={temperate:.7,ocean:.8,jungle:.9,cold:.65,desert:.22};
+const SEA={eyeball:.45,temperate:.6,ocean:.86,jungle:.55,cold:.5,desert:.12,ice:.5};
+const CLOUD={eyeball:.45,temperate:.7,ocean:.8,jungle:.9,cold:.65,desert:.22};
 const CRATERS={rock:520,hot:380,barren:110,icerock:200};
 // A drawn map (elevation-tinted: light blue water, green to yellow to brown land) used as the layout of a world.
 // Coastlines and heights come from the map; finer detail is added on top so it stays sharp up close.
@@ -78,21 +93,21 @@ function* build(P,key,W,H,out,G){
  const base=sea>-1e8?sea:lo,land=Math.max(1e-6,hi-base),deep=Math.max(1e-6,sea-lo),S=38*W/FW,tint=K==='temperate'||K==='ocean'||K==='jungle'?.12:.3;
  const C={snow:hx('#eef2f4'),ice:hx('#dde8ee'),rock:hx('#776c5f'),hi:hx('#9a8f80'),beach:hx('#c9b78a'),deepS:hx('#0c2a55'),shal:hx('#2b6f99'),cloud:hx('#f3f6f7'),
   forest:hx('#2e5a2b'),grass:hx('#6d8a45'),dry:hx('#a8955f'),sand:hx('#c8a46a'),jung:hx('#1e4e22'),tundra:hx('#7b7a62'),taiga:hx('#3c5a3f'),basalt:hx('#2b2623'),lava:hx('#ff6a1a'),lavaHot:hx('#ffd35a')};
- const Ld=mx(L,[0,0,0],.45),Ll=mx(L,[255,255,255],.4),polar=G?.97:K==='cold'?.68:K==='jungle'?.97:K==='desert'?.93:K==='barren'?.88:.9;
+ const Ld=mx(L,[0,0,0],.45),Ll=mx(L,[255,255,255],.4),polar=G?.97:K==='eyeball'?.62:K==='cold'?.68:K==='jungle'?.97:K==='desert'?.93:K==='barren'?.88:.9;
  // storms on gas giants
  const st=[];if(gas)for(let s=0,ns=K==='gas'?3+(rnd()*4|0):1+(rnd()*2|0);s<ns;s++)st.push({la:(rnd()-.5)*1.6,lo:(rnd()-.5)*6.28,a:.05+rnd()*.1,b:.03+rnd()*.05,c:rnd()<.5?Ld:Ll});
  const bands=K==='gas'?8+rnd()*7:K==='icegiant'?4+rnd()*3:2.5+rnd()*2;
  // 3. colour
- for(let j=0;j<H;j++){const la=Math.asin(sl[j]);for(let i=0;i<W;i++){const k=j*W+i,x=cl[j]*co[i]+ox,y=cl[j]*so[i]+oy,z=sl[j]+oz;let c,lit=true;const lat=Math.abs(sl[j])+(gas?0:(N3.fbm(x*2.4+9,y*2.4,z*2.4,4)-.5)*.42);
+ for(let j=0;j<H;j++){const la=Math.asin(sl[j]);for(let i=0;i<W;i++){const k=j*W+i,x=cl[j]*co[i]+ox,y=cl[j]*so[i]+oy,z=sl[j]+oz;let c,lit=true;const lat=(K==='eyeball'?Math.acos(Math.max(-1,Math.min(1,cl[j]*co[i])))/(Math.PI/2)*.8:Math.abs(sl[j]))+(gas?0:(N3.fbm(x*2.4+9,y*2.4,z*2.4,4)-.5)*.42);
   if(gas){const tw=N.fbm(x*1.4,y*1.4,z*5,5)-.5,v=Math.sin(la*bands+tw*(K==='cloud'?5:3.2)),f=N2.fbm(x*3,y*3,z*20,3);
    c=mx(Ld,Ll,c01(.5+.5*v));c=mx(c,K==='gas'?mx(L,[176,96,58],.35):Ll,c01((f-.5)*2.4)*.45);c=mx(c,mx(Ld,[0,0,0],.2),sm(.75,1,lat)*.5);
    for(const s of st){const dl=Math.atan2(Math.sin(co[i]===0?0:Math.atan2(so[i],co[i])-s.lo),Math.cos(Math.atan2(so[i],co[i])-s.lo)),e=Math.hypot((la-s.la)/s.b,dl/s.a);if(e<1.4)c=mx(c,e<1?s.c:Ll,e<1?.8*(1-e*e*.4):(1.4-e)*.8)}
    lit=false}
   else{const h=hg[k],gx=hg[j*W+(i+1)%W]-hg[j*W+(i-1+W)%W],gy=(j>0?hg[k-W]:h)-(j<H-1?hg[k+W]:h),shade=Math.max(.5,Math.min(1.4,1+(gy*.8-gx*.6)*S));
-   if(h<sea){const d=(sea-h)/deep;c=mx(C.shal,C.deepS,sm(0,.35,d));if(K==='ice'||lat>polar+(K==='cold'?.12:.04)&&K!=='jungle')c=mx(C.ice,hx('#c7d6df'),N.vn(x*20,y*20,z*20)*.6);else if(K==='cold'&&lat>polar-.02)c=mx(c,C.ice,.55);lit=false}
+   if(h<sea){const d=(sea-h)/deep;c=mx(C.shal,C.deepS,sm(0,.35,d));if(K==='ice'||lat>polar+(K==='cold'?.12:K==='eyeball'?0:.04)&&K!=='jungle')c=mx(C.ice,hx('#c7d6df'),N.vn(x*20,y*20,z*20)*.6);else if(K==='cold'&&lat>polar-.02)c=mx(c,C.ice,.55);lit=false}
    else{const e=(h-base)/land,m=N3.fbm(x*2.2,y*2.2,z*2.2,3),tt=lat+e*.1;
     switch(K){
-     case'temperate':case'ocean':c=tt>polar?C.snow:mx(mx(C.dry,C.grass,sm(.35,.5,m)),C.forest,sm(.5,.64,m));if(lat<.3&&m<.42)c=mx(c,C.sand,sm(.42,.3,m));if(e<.02&&sea>-1e8)c=mx(C.beach,c,e/.02);c=mx(c,C.rock,sm(.45,.7,e));if(e>.78&&tt<polar+.2)c=mx(c,C.snow,sm(.78,.9,e));break;
+     case'temperate':case'ocean':case'eyeball':c=tt>polar?C.snow:mx(mx(C.dry,C.grass,sm(.35,.5,m)),C.forest,sm(.5,.64,m));if(lat<.3&&m<.42)c=mx(c,C.sand,sm(.42,.3,m));if(e<.02&&sea>-1e8)c=mx(C.beach,c,e/.02);c=mx(c,C.rock,sm(.45,.7,e));if(e>.78&&tt<polar+.2)c=mx(c,C.snow,sm(.78,.9,e));break;
      case'jungle':c=mx(C.jung,C.forest,sm(.4,.6,m));c=mx(c,hx('#3d5a2f'),sm(.62,.75,m)*.6);if(e<.015&&sea>-1e8)c=mx(C.beach,c,e/.015);c=mx(c,C.rock,sm(.55,.8,e));if(tt>polar)c=C.snow;break;
      case'cold':c=tt>polar?C.snow:mx(C.tundra,C.taiga,sm(.45,.6,m));c=mx(c,C.rock,sm(.4,.65,e));if(e>.6)c=mx(c,C.snow,sm(.6,.75,e));break;
      case'desert':{const dn=.5+.5*Math.sin(x*60+y*35+N.vn(x*8,y*8,z*8)*9);c=mx(C.sand,mx(C.sand,[150,110,70],.35),dn*.45);c=mx(c,mx(C.dry,L,.3),sm(.25,.45,e));c=mx(c,hx('#8a6a4a'),sm(.45,.75,e));if(e<.05&&m>.55)c=mx(c,hx('#ddd2b6'),.7);if(tt>polar+.06)c=C.snow;break}

@@ -3,7 +3,11 @@
 const fs=require('fs'),path=require('path'),dir=__dirname;
 const core=fs.readFileSync(path.join(dir,'planets-core.js'),'utf8'),rend=fs.readFileSync(path.join(dir,'planets-render.js'),'utf8');
 function patch(s){
- if(s.includes('const PSURF=(()=>{'))throw new Error('This page already has generated planet surfaces.');
+ if(s.includes('const PSURF=(()=>{')){ // already has planet surfaces: swap in the current version
+  const a=s.indexOf('/* ===== PLANET SURFACES ====='),m='/* ===== end of planet surfaces ===== */',old='ctx.drawImage(GB.c,cx-R,cy-R,2*R,2*R);GBT=GBT*.8+(performance.now()-t0)*.2}';
+  let b=s.indexOf(m,a);b=b>=0?b+m.length+1:s.indexOf(old,a)>=0?s.indexOf(old,a)+old.length+1:-1;
+  if(a<0||b<0)throw new Error('Could not find the planet surface code in this page.');
+  return s.slice(0,a)+core+'\n'+rend+s.slice(b)}
  const a=s.indexOf('function drawGlobe(){');if(a<0)throw new Error('Could not find the atlas globe code in this page.');
  const b=s.indexOf('\n',s.indexOf('ctx.putImageData(id,400-R,290-R)}',a))+1;s=s.slice(0,a)+core+'\n'+rend+s.slice(b);
  const one=(o,n)=>{if(s.split(o).length!==2)throw new Error('Could not find: '+o.slice(0,70));s=s.replace(o,()=>n)};
@@ -19,5 +23,5 @@ function patch(s){
 module.exports={patch};
 if(require.main===module){
 const files=process.argv.slice(2);if(!files.length){console.log('Usage: node apply-planets.js index.html [more.html ...]');process.exit(1)}
-for(const f of files){try{const s=fs.readFileSync(f,'utf8'),t=patch(s);fs.writeFileSync(f+'.before-planets',s);fs.writeFileSync(f,t);console.log('Updated '+f+' (backup: '+f+'.before-planets)')}catch(e){console.log(f+': '+e.message+' Nothing was changed.')}}
+for(const f of files){try{const s=fs.readFileSync(f,'utf8'),t=patch(s);if(t===s){console.log(f+' is already up to date.');continue}fs.writeFileSync(f+'.before-planets',s);fs.writeFileSync(f,t);console.log('Updated '+f+' (backup: '+f+'.before-planets)')}catch(e){console.log(f+': '+e.message+' Nothing was changed.')}}
 }

@@ -27,7 +27,9 @@ if (s.includes(LP0)) { const a = s.indexOf(LP0), e = s.includes(LPEND) ? s.index
   const p0 = rules.indexOf('function sjPush() {'), p1 = rules.indexOf('\n}\n', p0) + 3; rules = rules.slice(0, p0) + rules.slice(p1);
   const i0 = rules.indexOf('if (!isObj(DB.sidejobs)) DB.sidejobs = {};'), i1 = rules.indexOf("  if (typeof sj.open !== 'boolean') sj.open = true;\n}\n", i0);
   if (i0 < 0 || i1 < 0) throw new Error('server.js has changed: update apply-standalone.js');
-  rules = rules.slice(0, i0) + 'function sjInit() {\n' + rules.slice(i0, i1) + "  if (typeof sj.open !== 'boolean') sj.open = true;\n  sj.show = true; // one person runs this page, so the tab is never hidden\n}\n}\n" + rules.slice(i1 + "  if (typeof sj.open !== 'boolean') sj.open = true;\n}\n".length);
+  if ((rules.match(/pkey\(me\.name\)/g) || []).length < 2) throw new Error('server.js has changed: update apply-standalone.js');
+  rules = rules.replace(/pkey\(me\.name\)/g, 'meKey(me)'); // here a seat is a pilot, so jobs belong to the pilot, not to a name
+  rules = rules.slice(0, i0) + 'function sjInit() {\n' + rules.slice(i0, i1) + "  if (typeof sj.open !== 'boolean') sj.open = true;\n  sj.show = true; // one person runs this page, so the tab is never hidden\n  const idk = x => { if (x && /^p_/.test(x.by) && x.pilotId) x.by = 'id_' + x.pilotId; }; sj.jobs.forEach(j => { idk(j); (j.helpers || []).forEach(idk); }); // jobs saved before pilots were keyed by roster entry\n}\n}\n" + rules.slice(i1 + "  if (typeof sj.open !== 'boolean') sj.open = true;\n}\n".length);
   const pregen = fs.existsSync(path.join(lanDir, 'pregen-jobs.json')) ? JSON.stringify(JSON.parse(rd('pregen-jobs.json'))) : '[]';
   add(`// ===== Local Postings, single-user page =====
 // There is no table server here, so the Local Postings rules run in the page, on the campaign saved in this browser.
@@ -40,7 +42,7 @@ var SOLO = (() => {
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), isStr = (v, max) => typeof v === 'string' && v.length <= max;
   const rnd = n => { const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
   const hex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => x.toString(16).padStart(2, '0')).join('');
-  const pkey = name => 'p_' + String(name || '').trim().toLowerCase();
+  const pkey = name => 'p_' + String(name || '').trim().toLowerCase(), meKey = me => me.key || pkey(me.name);
   const DB = { get sidejobs() { return S.sidejobs; }, set sidejobs(v) { S.sidejobs = v; }, get state() { if (!isObj(S.company)) S.company = {}; return S; } };
   const PREGEN = ${pregen};
   // ---- from server.js ----
@@ -73,13 +75,15 @@ var api = async function (p, opt) {
     h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: on(), on: { change: e => { lsSet(ON, e.target.checked ? '1' : '0'); if (!e.target.checked && S.tab === 'sidejobs') S.tab = 'missions'; render(); } } }), h('span', { textContent: 'Show the Local Postings tab' })));
   render = function () {
     if (!on() && S.tab === 'sidejobs') S.tab = 'missions';
-    if (S.tab !== 'sidejobs' && ME.role !== 'gm') seat(GM); // other tabs always run as the GM
+    if (ME.role !== 'gm') { const p = S.pilots.find(x => x.id === ME.pilotId); if (S.tab !== 'sidejobs' || !p || p.kia) seat(GM); } // other tabs always run as the GM
+    if (S.tab === 'sidejobs') adopt({ you: ME, sidejobs: SOLO.view(ME) }); // the campaign may have been purged or restored since the last look
     r1();
     if (!on()) [...$('#tabs').children].filter(b => b.textContent.startsWith('Local Postings')).forEach(b => b.remove());
     if (S.tab === 'missions') $('#app').append(toggle());
     if (S.tab !== 'sidejobs') return;
-    const app = $('#app'), sel = h('select', { 'aria-label': 'Acting as', on: { change: e => { const p = S.pilots.find(x => x.id === e.target.value); seat(p ? { role: 'player', name: p.name || 'Unnamed', pilotId: p.id } : GM); render(); } } },
-      h('option', { value: '', textContent: 'GM: post jobs, roll and rule' }), ...S.pilots.filter(p => !p.kia).map(p => h('option', { value: p.id, textContent: (p.name || 'Unnamed') + (p.mia ? ' (MIA)' : '') + ': file or join jobs' })));
+    const app = $('#app'), sel = h('select', { 'aria-label': 'Acting as', on: { change: e => { const p = S.pilots.find(x => x.id === e.target.value); seat(p ? { role: 'player', name: p.name || 'Unnamed', pilotId: p.id, key: 'id_' + p.id } : GM); render(); } } },
+      h('option', { value: '', textContent: 'GM: post jobs, roll and rule' }), ...S.pilots.filter(p => !p.kia).map(p => { const nm = p.name || 'Unnamed', twin = S.pilots.filter(q => !q.kia && (q.name || 'Unnamed').toLowerCase() === nm.toLowerCase()).length > 1, mech = p.mech && p.mech.name;
+        return h('option', { value: p.id, textContent: nm + (twin ? ' \u00b7 ' + (mech || 'no \u2019Mech') : '') + (p.mia ? ' (MIA)' : '') + ': file or join jobs' }); }));
     sel.value = ME.role === 'gm' ? '' : ME.pilotId;
     app.prepend(h('div', { id: 'sjas' }, h('b', { textContent: 'ACTING AS' }), sel));
     app.querySelectorAll('label.ck').forEach(l => { if (/Players can see Local Postings/.test(l.textContent)) l.remove(); });

@@ -107,6 +107,8 @@ Field Tools has a **RULES** switch: **2026 Core** (default) or **Total Warfare**
 ## Star Atlas tab
 The **Star Atlas** tab is the in-world stellar atlas. The GM types the campaign date in its toolbar and the map shows what ComStar knew at that point of 3050; players see the same map and sites and cannot edit it. Restart `server.js` after updating so the new mission fields are accepted. The offline page (`single-user/index.html`) has the same atlas.
 
+In Operations, a mission's location opens the atlas when you tap it. A pinned site opens on its pin. A typed location such as "Goat Path III", "Mission City" or "Thorn, Goat Path" opens that planet, or the system if the planet is unclear. The GM also gets "Pin a site here" to place the pin on that planet. Players can use these links too; looking changes nothing.
+
 ## Table chat
 Open the bar at the bottom and pick **Chat**. Everyone shares the Table channel. Players also have a private line to the GM, and the GM has one thread per player. The GM can delete any message with ✕.
 

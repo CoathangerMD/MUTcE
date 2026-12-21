@@ -22,3 +22,4 @@ function drawGlobe(){
    w0=(1-fu)*(1-fv),w1=fu*(1-fv),w2=(1-fu)*fv,w3=fu*fv,k=kk[n],t=pos[n];
   o[t]=(d[a]*w0+d[b]*w1+d[c]*w2+d[e]*w3)*k;o[t+1]=(d[a+1]*w0+d[b+1]*w1+d[c+1]*w2+d[e+1]*w3)*k;o[t+2]=(d[a+2]*w0+d[b+2]*w1+d[c+2]*w2+d[e+2]*w3)*k;o[t+3]=255}
  GB.x.putImageData(img,0,0);ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(GB.c,cx-R,cy-R,2*R,2*R);GBT=GBT*.8+(performance.now()-t0)*.2}
+/* ===== end of planet surfaces ===== */

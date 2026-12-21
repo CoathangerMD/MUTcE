@@ -19,6 +19,7 @@ The `online` folder puts the LAN table on the internet with Cloudflare's free Wo
 ## Updating your own copies
 `tools/apply-standalone.js` brings a single-user page you keep yourself up to date (planet surfaces, compact Field Tools,
 Local Postings): `node tools/apply-standalone.js lan path/to/index.html`. `tools/apply-planets.js` adds just the planet
-surfaces to any page. Both keep a backup next to the page and change nothing that is already there.
+surfaces to any page, and `tools/apply-atlas-links.js` makes mission locations open the star atlas. Each is safe to run
+again: it replaces its own earlier changes and leaves everything else alone.
 
 Star and planet survey values derive from the MegaMek/MekHQ planetary-systems data (CC BY-NC-SA 4.0) and Sarna.net. BattleTech is a trademark of The Topps Company, Inc. This is an unofficial fan project, if you want to repay me for this project help get others into our game.
