@@ -1,0 +1,72 @@
+# MUTcE online table (Cloudflare)
+
+The LAN table, on the internet. It runs the LAN table's own `server.js`, so everything the LAN table does works the same
+online: shared rolls, chat, the Star Atlas, Local Postings with secret jobs and locked rolls, GM pilots and the GM log.
+Only people with your invite link can reach it.
+
+**Cost:** Cloudflare's free Workers plan covers a gaming group. A domain name is optional (about US$10 a year); without one
+the table lives at an address like `mutce-table.yourname.workers.dev`.
+
+**One campaign per deployment.** To host a second campaign, copy this folder and change `name` in `wrangler.toml`.
+
+## What you need
+- A free Cloudflare account (cloudflare.com).
+- Node.js 18 or newer (the LAN table already needs it).
+- This `online` folder sitting next to the `lan` folder of the campaign you want online. For your private campaign, use
+  your private `lan` folder, not the public one. The page, rules and Local Postings are taken from that folder.
+
+## First setup
+Open a terminal in the `online` folder and run:
+
+    npm install
+    npx wrangler login
+    npx wrangler deploy
+
+`deploy` prints your table's address. Now set the two secrets. It asks you to type each one:
+
+    npx wrangler secret put GM_PIN
+    npx wrangler secret put TABLE_KEY
+
+- **GM_PIN** is the GM code you type to take the GM seat.
+- **TABLE_KEY** is the secret part of the invite link. Make it long. This prints a good one:
+  `node -e "console.log(require('crypto').randomBytes(12).toString('base64url'))"`
+
+Until both are set the address shows "Table not set up".
+
+## Inviting players
+Send each player the invite link: `https://YOUR-TABLE-ADDRESS/join/YOUR-TABLE-KEY`
+
+They open it once on each device; after that the plain address works on that device. You use the same link, then sign in
+with your GM code. Without the link, the address only shows "Private table".
+
+Player names have no passwords, as at the LAN table: anyone holding the invite link can join under a player's name and
+read that player's secret Local Postings. Only send the link to your group. To lock everyone out, set a new TABLE_KEY
+(`npx wrangler secret put TABLE_KEY`) and send the new link.
+
+## Moving your LAN campaign online
+Stop the LAN table so its file is up to date, then from your `lan` folder run (one line, your address, key and code):
+
+    curl -X POST -H "Content-Type: application/json" -H "x-table-key: YOUR-TABLE-KEY" -H "x-gm-pin: YOUR-GM-CODE" --data-binary @data/campaign.json https://YOUR-TABLE-ADDRESS/__import
+
+This moves everything: pilots, missions, seats, chat, Local Postings and the GM's private pilots. It replaces whatever the
+online table held. Everyone reloads the page afterwards. (`curl` comes with Windows 10 and 11, Mac and Linux.)
+
+## Backups
+The table keeps its own rolling backups, as the LAN table does. To keep a copy yourself, download the whole campaign:
+
+    curl -H "x-table-key: YOUR-TABLE-KEY" -H "x-gm-pin: YOUR-GM-CODE" -o campaign.json https://YOUR-TABLE-ADDRESS/__export
+
+That file can go back into a LAN table's `data` folder, or into the online table with the import command above.
+
+## Updating
+Update the files in the `lan` folder, then run `npx wrangler deploy` again. The campaign is kept.
+
+## Your own domain (optional)
+In the Cloudflare dashboard: Workers & Pages, your table, Settings, Domains & Routes, Add, Custom domain. The domain has to
+be on Cloudflare (Cloudflare Registrar sells them at cost). The invite link then uses your domain.
+
+## Trying it on your own computer
+`npx wrangler dev` runs the table locally at http://localhost:8787. Put the two secrets in a file called `.dev.vars`:
+
+    GM_PIN=1234
+    TABLE_KEY=test-key

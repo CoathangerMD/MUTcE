@@ -1,0 +1,108 @@
+// MUTcE online table for Cloudflare Workers.
+// The front door checks the invite link; behind it one Durable Object runs the LAN table's own server.js,
+// with its campaign file kept in the Durable Object's storage instead of on disk.
+import { DurableObject } from 'cloudflare:workers';
+import { makeTable } from './generated/table.js';
+import { FILES } from './generated/files.js';
+
+const enc = new TextEncoder();
+const PIECE = 900000; // characters per stored piece; storage values are limited to about 2 MB
+
+const page = (title, text, code) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#06120e;color:#cfeee3;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace">
+<div style="max-width:30em;padding:24px;border:1px solid #2b5a4c;border-top:4px solid #35c9b0"><div style="color:#35c9b0;letter-spacing:.14em;font-size:12px">COMSTAR · ROM</div>
+<h1 style="font-size:22px;margin:6px 0 10px">${title}</h1><p style="margin:0">${text}</p></div></body>`, { status: code, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+
+async function sha(s) { const b = await crypto.subtle.digest('SHA-256', enc.encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function same(a, b) { a = String(a); b = String(b); let d = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return d === 0; }
+
+export default {
+  async fetch(request, env) {
+    if (!env.GM_PIN || !env.TABLE_KEY) return page('Table not set up', 'The host still has to set GM_PIN and TABLE_KEY. See online/README.md.', 503);
+    const url = new URL(request.url), cookie = 'mutce_table=' + await sha('mutce:' + env.TABLE_KEY);
+    // The GM's import and export tools carry the table key and GM code themselves.
+    if (url.pathname === '/__import' || url.pathname === '/__export') {
+      if (!same(request.headers.get('x-table-key') || '', env.TABLE_KEY) || !same(request.headers.get('x-gm-pin') || '', env.GM_PIN)) return new Response('Wrong table key or GM code.', { status: 403 });
+    } else {
+      const m = /^\/join\/([^/]+)\/?$/.exec(url.pathname);
+      if (m) {
+        if (!same(decodeURIComponent(m[1]), env.TABLE_KEY)) return page('Link not recognised', 'That invite link is not right. Ask your GM to send it again.', 403);
+        return new Response(null, { status: 302, headers: { Location: '/', 'Cache-Control': 'no-store', 'Set-Cookie': cookie + '; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax' } });
+      }
+      if (!(request.headers.get('Cookie') || '').split(/;\s*/).includes(cookie)) return page('Private table', 'This campaign table is private. Open the invite link your GM sent you, once, on each device.', 401);
+    }
+    return env.TABLE.get(env.TABLE.idFromName('table')).fetch(request);
+  }
+};
+
+export class Table extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.ready = ctx.blockConcurrencyWhile(() => this.boot()); }
+
+  // Files the server reads and writes: page files from the build, campaign data from storage.
+  async boot() {
+    const mem = new Map(Object.entries(FILES)), all = await this.ctx.storage.list(), parts = {};
+    for (const [k, v] of all) { const m = /^c:(.+)#(\d+)$/.exec(k); if (m) (parts[m[1]] = parts[m[1]] || [])[+m[2]] = v; }
+    for (const [k, v] of all) if (k.startsWith('f:')) { const p = k.slice(2), a = parts[p] || []; if (a.length >= v.n) mem.set(p, a.slice(0, v.n).join('')); }
+    const st = this.ctx.storage, saved = new Map([...all].filter(([k]) => k.startsWith('f:')).map(([k, v]) => [k.slice(2), v.n]));
+    const keep = p => p.startsWith('data/') && !p.endsWith('.tmp');
+    const store = p => { if (!keep(p) || this.frozen) return; const s = mem.get(p), n = Math.max(1, Math.ceil(s.length / PIECE)), old = saved.get(p) || 0, put = {};
+      for (let i = 0; i < n; i++) put['c:' + p + '#' + i] = s.slice(i * PIECE, (i + 1) * PIECE);
+      st.put(put); st.put('f:' + p, { n }); for (let i = n; i < old; i++) st.delete('c:' + p + '#' + i); saved.set(p, n); };
+    const drop = p => { if (!keep(p) || this.frozen) return; const old = saved.get(p) || 0; st.delete('f:' + p); for (let i = 0; i < old; i++) st.delete('c:' + p + '#' + i); saved.delete(p); };
+    this.store = (p, s) => { mem.set(p, s); store(p); };
+    const nf = p => { const e = new Error('ENOENT: no such file ' + p); e.code = 'ENOENT'; return e; };
+    const fs = {
+      mkdirSync() { }, existsSync: p => mem.has(p),
+      readFileSync(p) { if (!mem.has(p)) throw nf(p); return mem.get(p); },
+      writeFileSync(p, d) { mem.set(p, String(d)); store(p); },
+      renameSync(a, b) { if (!mem.has(a)) throw nf(a); mem.set(b, mem.get(a)); mem.delete(a); store(b); },
+      copyFileSync(a, b) { if (!mem.has(a)) throw nf(a); mem.set(b, mem.get(a)); store(b); },
+      unlinkSync(p) { mem.delete(p); drop(p); },
+      readdirSync(d) { const pre = d.replace(/\/$/, '') + '/'; return [...mem.keys()].filter(k => k.startsWith(pre) && !k.slice(pre.length).includes('/')).map(k => k.slice(pre.length)); }
+    };
+    const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join('');
+    const mods = {
+      fs, os: { networkInterfaces: () => ({}) },
+      path: { join: (...a) => a.filter(Boolean).join('/').replace(/\/+/g, '/') },
+      crypto: { randomBytes: n => ({ toString: () => hex(n) }), randomInt: n => { const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; } },
+      http: { createServer: fn => { this.handler = fn; return { on() { }, listen(p, h, cb) { if (cb) cb(); } }; } }
+    };
+    const si = (f, t) => { const id = setInterval(f, t); return { id, unref() { return this; } }; }, ci = x => { if (x) clearInterval(x.id); };
+    const log = { log: (...a) => { const s = a.join(' '); if (!/GM code|Players open|This machine|Type the whole/.test(s)) console.log(s); }, error: (...a) => console.error(...a) }; // never log the GM code
+    const proc = { env: { GM_PIN: this.env.GM_PIN, DATA_DIR: 'data', PORT: '0' }, on() { }, exit() { } };
+    const t = makeTable(n => mods[n], proc, { concat: a => ({ toString: () => a.join('') }) }, '', si, ci, log);
+    this.handlerDb = t.db;
+  }
+
+  async fetch(request) {
+    await this.ready;
+    const url = new URL(request.url);
+    if (url.pathname === '/__export') return new Response(JSON.stringify(this.handlerDb()), { headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="campaign.json"', 'Cache-Control': 'no-store' } });
+    if (url.pathname === '/__import') {
+      if (request.method !== 'POST') return new Response('POST a campaign.json file.', { status: 405 });
+      let d; try { d = JSON.parse(await request.text()); } catch (e) { return new Response('That is not a readable campaign.json file.', { status: 400 }); }
+      if (!d || !d.state || !Array.isArray(d.state.pilots)) return new Response('That file is not a MUTcE campaign.', { status: 400 });
+      this.store('data/campaign.json', JSON.stringify(d));
+      this.frozen = true; // the running table must not save over the imported campaign
+      await this.ctx.storage.sync();
+      setTimeout(() => this.ctx.abort('campaign replaced'), 100); // restart: the next request loads the imported campaign
+      return new Response('Campaign imported. Everyone reloads the page and signs in again.', { status: 200 });
+    }
+    if (this.frozen) return new Response('The table is restarting. Reload in a moment.', { status: 503, headers: { 'Retry-After': '2' } });
+    const headers = {}; request.headers.forEach((v, k) => { headers[k] = v; });
+    const text = request.method === 'GET' || request.method === 'HEAD' ? null : await request.text();
+    return new Promise(resolve => {
+      const on = {}; let status = 200, hd = {}, ctrl = null, closed = false;
+      const fire = k => (on[k] || []).forEach(f => { try { f(); } catch (e) { } });
+      const req = { method: request.method, url: url.pathname + url.search, headers, socket: { remoteAddress: headers['cf-connecting-ip'] || '?' }, resume() { }, destroy() { closed = true; },
+        on(k, f) { (on[k] = on[k] || []).push(f); if (k === 'end') Promise.resolve().then(() => { if (closed) return; if (text) (on.data || []).forEach(x => x(text)); f(); }); return req; } };
+      const res = {
+        writeHead(c, h) { status = c; hd = Object.assign({}, h); delete hd.Connection;
+          if (/event-stream/.test(hd['Content-Type'] || '')) resolve(new Response(new ReadableStream({ start(c) { ctrl = c; }, cancel() { ctrl = null; fire('close'); } }), { status, headers: hd })); },
+        write(s) { if (ctrl) try { ctrl.enqueue(enc.encode(s)); } catch (e) { ctrl = null; fire('close'); } return true; },
+        end(s) { if (ctrl) { try { if (s) ctrl.enqueue(enc.encode(s)); ctrl.close(); } catch (e) { } ctrl = null; return; } resolve(new Response(s == null ? '' : s, { status, headers: hd })); }
+      };
+      try { this.handler(req, res); } catch (e) { resolve(new Response('Table error: ' + e.message, { status: 500 })); }
+    });
+  }
+}

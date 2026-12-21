@@ -1,0 +1,15 @@
+# MUTcE online table. One deployment per campaign: change "name" for each campaign you host.
+name = "mutce-table"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+
+[build]
+command = "node build.js"
+
+[[durable_objects.bindings]]
+name = "TABLE"
+class_name = "Table"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Table"]

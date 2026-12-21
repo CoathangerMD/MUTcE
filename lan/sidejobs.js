@@ -6,6 +6,7 @@
   const KIND = { gunnery: 'Combat job (Gunnery)', piloting: 'Recon or quiet job (Piloting)' };
   const SK = { gunnery: 'Gunnery', piloting: 'Piloting' };
   const STAT = { submitted: ['Submitted', 'planned'], returned: ['Question from GM', 'partial'], locked: ['In motion', 'active'], declined: ['Declined', 'aborted'], rolled: ['Rolled, not published', 'active'], held: ['Held for later', 'partial'] };
+  const who_ = (by, pilot) => String(by).toLowerCase() === String(pilot).toLowerCase() ? pilot : by + ' as ' + pilot;
   const sg = n => (n < 0 ? '\u2212' : '+') + Math.abs(n);
   const BLANK = () => ({ id: null, title: '', kind: 'gunnery', goal: '', plan: '', risk: '', bail: '', secret: true, post: null });
   const BLANKP = () => ({ id: null, title: '', kind: 'gunnery', brief: '', pay: '', notes: '', places: 1 });
@@ -89,8 +90,8 @@
     const st = j.status === 'published' ? [T[j.tier] || j.tier, TC[j.tier] || ''] : STAT[j.status] || [j.status, ''];
     return h('div', { class: 'sec sj-card ' + j.status, 'data-sj': j.id }, h('div', { class: 'sj-top' }, h('h3', { textContent: j.title }),
       h('span', { class: 'mst ' + st[1], textContent: st[0] }), h('span', { class: 'sj-tag' + (j.secret ? ' sec-on' : ''), textContent: j.secret ? 'Secret' : 'Open to outfit' }), j.post ? h('span', { class: 'sj-tag', textContent: 'From the board' }) : null),
-      h('div', { class: 'sj-who', textContent: [j.byName + ' as ' + j.pilotName, j.mech, KIND[j.kind], 'week ' + j.week, j.date].filter(Boolean).join(' \u00b7 ') }), (j.helpers || []).length ? h('div', { class: 'sj-crew' }, ...j.helpers.map(x => { const b = j.roll ? ((j.roll.helpers || []).find(r => r.name === x.pilotName) || { bonus: 0 }).bonus : helpOf(skillOf(pilotOf(x.pilotId), j.kind));
-        return h('div', {}, h('b', { textContent: j.status === 'published' || j.status === 'declined' ? '' : sg(b) + ' ' }), document.createTextNode(x.byName + ' as ' + x.pilotName + (x.mech ? ' \u00b7 ' + x.mech : '') + ' joined' + (x.note ? ': ' + x.note : ''))) })) : null);
+      h('div', { class: 'sj-who', textContent: [who_(j.byName, j.pilotName), j.mech, KIND[j.kind], 'week ' + j.week, j.date].filter(Boolean).join(' \u00b7 ') }), (j.helpers || []).length ? h('div', { class: 'sj-crew' }, ...j.helpers.map(x => { const b = j.roll ? ((j.roll.helpers || []).find(r => r.name === x.pilotName) || { bonus: 0 }).bonus : helpOf(skillOf(pilotOf(x.pilotId), j.kind));
+        return h('div', {}, h('b', { textContent: j.status === 'published' || j.status === 'declined' ? '' : sg(b) + ' ' }), document.createTextNode(who_(x.byName, x.pilotName) + (x.mech ? ' \u00b7 ' + x.mech : '') + ' joined' + (x.note ? ': ' + x.note : ''))) })) : null);
   }
   const ta = (o, k, ph, rows, max, after) => h('textarea', { rows, maxLength: max, value: o[k] || '', placeholder: ph, on: { input: e => { o[k] = e.target.value; if (after) after() } } });
   const head = (title, meta) => h('div', { class: 'dossier' }, h('div', { class: 'mh-strip' }), h('div', { class: 'dbody' }, h('div', {}, h('div', { class: 'mh-over', textContent: 'COMSTAR \u00b7 ROM THREAT ASSESSMENT DIVISION' }),
