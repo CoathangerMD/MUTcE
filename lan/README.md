@@ -109,3 +109,18 @@ The **Star Atlas** tab is the in-world stellar atlas. The GM types the campaign 
 
 ## Table chat
 Open the bar at the bottom and pick **Chat**. Everyone shares the Table channel. Players also have a private line to the GM, and the GM has one thread per player. The GM can delete any message with ✕.
+
+## Local Postings (side jobs between missions)
+The **Local Postings** tab runs downtime jobs between major missions. It has two views:
+- **Posted:** jobs the GM puts on a board, with a briefing, a reward and a number of places. Players take one and write how they will do it. The GM can post from 24 **ready-made jobs** (`pregen-jobs.json`, which you can edit), each with private GM notes on what a complication or a failure costs.
+- **Submit your own:** players file their own job and choose whether it is secret. Other players can join an open job; each joiner adds their own bonus and it stacks (the GM can halve it).
+
+The roll is 2D6 + (6 − Gunnery or Piloting) + joiners + the GM's modifier (at most ±3). 11 or more is a clean success, 8 to 10 a success with a complication, 7 or less goes wrong; a natural 2 always goes wrong and a natural 12 always succeeds. Each job gets one roll, made by the server. Until the GM publishes, the player only sees "In motion": the GM can let it stand, soften it one step, hold it for later or let the job fall through. Players never see the dice or the ruling.
+
+The GM sets how many jobs each player gets per downtime week, starts each new week, and can hide the whole tab from players. Player names have no passwords, so someone who joins under another player's name can read that player's secret jobs. The GM applies rewards and damage by hand.
+
+## Compact Field Tools
+Field Tools starts in a compact layout. The **Compact tools: on/off** button switches back to the full layout; each device remembers its own choice. Delete `compact-tools.js` to remove it.
+
+## Planet surfaces
+Every planet in the Star Atlas has a generated surface built from its survey data (continents, seas, ice caps, craters, lava, gas-giant bands). Each world is different and looks the same on every device; there are no image files. One tap on a surveyed planet in a system opens its orbit view.
