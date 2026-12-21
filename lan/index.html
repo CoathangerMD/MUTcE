@@ -3005,6 +3005,8 @@ const TRUEINF=(()=>{const m=new Map(),w2=(i=>i>=0?i:PHASES.findIndex(p=>/Wave Tw
  if(w2>=0)SYS.forEach(s=>{for(let p=w2;p<s.o.length&&yr(p)<=3052;p++){if(s.o[p]!=='UN')continue;let q=p+1;while(q<s.o.length&&s.o[q]==='UN')q++;
   const f=q<s.o.length&&yr(q)<=3052?s.o[q]:null;if(f&&FAC[f]&&/^Clan/.test(FAC[f][0]))(m.get(s)||m.set(s,[]).get(s))[p]=f}});return m})();
 const TRUEO=(s,p)=>{const a=TRUEINF.get(s);return(a&&a[p])||s.o[p]},INFD=s=>{const a=TRUEINF.get(s);return!!(a&&a[V.ph])};
+// From the first era the timeline calls the Civil War, Clan space is ordinary space: no invasion border or shading.
+const CWAR=PHASES.findIndex(p=>/Civil War/i.test(p.t||'')),CIVIL=()=>CWAR>=0&&V.ph>=CWAR;
 /* ===== end of true owner ===== */
 const own=s=>TRUEO(s,V.ph);
 const mc=(s,p)=>S.missions.filter(m=>m.sys===s&&(p==null||m.pl===p)).length;
@@ -3052,7 +3054,7 @@ const CB=(()=>{let T=null,CC=null,NB=null,IN=null;const cache={},MAXD=60,CELL=22
    if(e===-1){const r=CELL*.7;for(let a=0;a<8;a++)pts.push(s.sx+r*Math.cos(a*Math.PI/4),s.sy+r*Math.sin(a*Math.PI/4));const c=[];for(let a=0;a<8;a++)c.push(s.sx+r*Math.cos(a*Math.PI/4),s.sy+r*Math.sin(a*Math.PI/4));pts.length=0;pts.push(...c)}
    if(pts.length>=6)cells.push([s,pts])});
   return cache[ph]={segs,cells}}
- return(k,vb)=>{const c=calc(V.ph);const x0=vb.x-30,x1=vb.x+vb.w+30,y0=vb.y-30,y1=vb.y+vb.h+30,shown=typeof on==='function'?on:null;let d='',f='';
+ return(k,vb)=>{if(CIVIL())return '';const c=calc(V.ph);const x0=vb.x-30,x1=vb.x+vb.w+30,y0=vb.y-30,y1=vb.y+vb.h+30,shown=typeof on==='function'?on:null;let d='',f='';
   c.cells.forEach(([s,p])=>{if(shown&&!shown(s))return;if(s.sx<x0||s.sx>x1||s.sy<y0||s.sy>y1)return;f+='M'+p[0].toFixed(2)+' '+p[1].toFixed(2);for(let i=2;i<p.length;i+=2)f+='L'+p[i].toFixed(2)+' '+p[i+1].toFixed(2);f+='Z'});
   c.segs.forEach(q=>{if(shown&&!(shown(q[4])&&shown(q[5])))return;if((q[0]<x0&&q[2]<x0)||(q[0]>x1&&q[2]>x1)||(q[1]<y0&&q[3]<y0)||(q[1]>y1&&q[3]>y1))return;d+='M'+q[0].toFixed(2)+' '+q[1].toFixed(2)+'L'+q[2].toFixed(2)+' '+q[3].toFixed(2)});
   let o='';if(f)o+='<g class="clanf" pointer-events="none" opacity=".17"><path d="'+f+'" fill="#e0303f" stroke="#e0303f" stroke-width="'+(.5*k).toFixed(3)+'" stroke-linejoin="round"/></g>';
