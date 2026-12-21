@@ -12,7 +12,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'campaign.json');
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 const PAGE = path.join(__dirname, 'index.html');
-const MAX_PLAYERS = 5;
+const MAX_PLAYERS = 8;
 const MAX_BODY = 12 * 1024 * 1024;
 // Pilot fields a player may change on their own pilot. Everything else is GM only.
 const PLAYER_FIELDS = new Set(['name', 'bio', 'past', 'pic', 'quirks', 'injuries', 'mech']);

@@ -1,4 +1,4 @@
-# Mercenary Evaluation: LAN table (1 GM + up to 5 players)
+# Mercenary Evaluation: LAN table (1 GM + up to 8 players)
 
 > This is the LAN table edition of the MUTcE tracker, packaged for running your own table. The single-user tracker is `index.html` in the repository root. This edition includes the Star Atlas (3025 to 3067 phases) and table chat. Star and planet survey values derive from the MegaMek/MekHQ planetary-systems data (CC BY-NC-SA 4.0) and Sarna.net.
 > Chat and the dice feed go to everyone at the table. Whispers go only to the GM.
