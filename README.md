@@ -5,7 +5,7 @@ A BattleTech mercenary-company tracker with an in-world ComStar ROM look and a b
 ## Single user (just open it)
 Download `index.html` and open it in a browser. Data stays in your browser. Nothing to install.
 
-It includes **Local Postings** too: as GM you post jobs, then switch "Acting as" to any pilot to file or join jobs, and back to GM to roll and rule.
+It includes a preview of **Local Postings**, switched off to start: tick "Show the Local Postings tab" in Operations. As GM you post jobs, then switch "Acting as" to any pilot to file or join jobs, and back to GM to roll and rule.
 
 ## LAN table (one GM and up to five players)
 Download **`mutce-lan.zip`** (or the `lan/` folder), unzip it, and run `start.bat` on Windows or `start.sh` on Mac and Linux. You need [Node.js](https://nodejs.org) 16 or newer. Everyone on the same network opens the address it prints. Full instructions are in `lan/README.md`.

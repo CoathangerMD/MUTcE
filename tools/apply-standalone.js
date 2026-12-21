@@ -14,9 +14,12 @@ if (/function isPlayer\(\)\{return !!ME/.test(s) || /let ME\b/.test(s)) { consol
 const planets = path.join(__dirname, 'apply-planets.js');
 if (!s.includes('const PSURF=(()=>{')) { s = require(planets).patch(s); done.push('planet surfaces'); }
 // 2. compact Field Tools
-if (!s.includes('Compact Field Tools for the MUTcE')) { add(rd('compact-tools.js').replace(/server\.js adds this file to\n\/\/ the end of index\.html when it serves the page\./, 'Built into this page.')); done.push('compact Field Tools'); }
-// 3. Local Postings
-if (!s.includes('===== Local Postings, single-user page =====')) {
+// (skipped where the page has compact tools built in)
+if (!s.includes('Compact Field Tools for the MUTcE') && !/function ftRow\(/.test(s)) { add(rd('compact-tools.js').replace(/server\.js adds this file to\n\/\/ the end of index\.html when it serves the page\./, 'Built into this page.')); done.push('compact Field Tools'); }
+// 3. Local Postings (an earlier copy is replaced, so the page always has the current version)
+const LP0 = '<script>\n// ===== Local Postings, single-user page =====', LPEND = '// ===== end of Local Postings, single-user page =====';
+if (s.includes(LP0)) { const a = s.indexOf(LP0), e = s.includes(LPEND) ? s.indexOf('</script>', s.indexOf(LPEND)) : s.indexOf('</script>', s.indexOf('acting as GM or as a pilot')); s = s.slice(0, a) + s.slice(e + '</script>\n'.length); }
+{
   const srv = rd('server.js').split('\n');
   const a = srv.findIndex(l => l.startsWith('// ---------- side jobs ----------')), b = srv.findIndex((l, i) => i > a && l.startsWith('// ---------- auth ----------'));
   if (a < 0 || b < 0) throw new Error('Could not find the Local Postings rules in server.js');
@@ -56,16 +59,24 @@ var api = async function (p, opt) {
 };`);
   add(rd('sidejobs.js'));
   add(`// ===== Local Postings, single-user page: acting as GM or as a pilot =====
+// This page is a preview of the table, so Local Postings starts switched off. The switch is in the Operations tab.
 (() => {
+  const ON = 'mutceSoloPostings', on = () => lsGet(ON) === '1';
   const GM = { role: 'gm', name: 'GM', pilotId: null };
   const seat = me => { ME = me; ADOPTED = false; adopt({ you: me, sidejobs: SOLO.view(me) }); ADOPTED = true; };
   const css = document.createElement('style');
   css.textContent = '#sjas{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}#sjas b{font:700 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:var(--acc)}#sjas select{min-height:40px;flex:1 1 220px;max-width:360px}';
   document.head.append(css);
   const r1 = render;
+  const toggle = () => h('div', { class: 'sec cs', id: 'sjtoggle' }, h('h2', { textContent: 'Local Postings preview' }),
+    h('p', { class: 'hint', style: 'margin:0 0 8px', textContent: 'Side jobs between missions, as the LAN and online tables run them. Here you play every seat yourself: post as GM, then switch to a pilot to file or join jobs.' }),
+    h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: on(), on: { change: e => { lsSet(ON, e.target.checked ? '1' : '0'); if (!e.target.checked && S.tab === 'sidejobs') S.tab = 'missions'; render(); } } }), h('span', { textContent: 'Show the Local Postings tab' })));
   render = function () {
+    if (!on() && S.tab === 'sidejobs') S.tab = 'missions';
     if (S.tab !== 'sidejobs' && ME.role !== 'gm') seat(GM); // other tabs always run as the GM
     r1();
+    if (!on()) [...$('#tabs').children].filter(b => b.textContent.startsWith('Local Postings')).forEach(b => b.remove());
+    if (S.tab === 'missions') $('#app').append(toggle());
     if (S.tab !== 'sidejobs') return;
     const app = $('#app'), sel = h('select', { 'aria-label': 'Acting as', on: { change: e => { const p = S.pilots.find(x => x.id === e.target.value); seat(p ? { role: 'player', name: p.name || 'Unnamed', pilotId: p.id } : GM); render(); } } },
       h('option', { value: '', textContent: 'GM: post jobs, roll and rule' }), ...S.pilots.filter(p => !p.kia).map(p => h('option', { value: p.id, textContent: (p.name || 'Unnamed') + (p.mia ? ' (MIA)' : '') + ': file or join jobs' })));
@@ -74,7 +85,8 @@ var api = async function (p, opt) {
     app.querySelectorAll('label.ck').forEach(l => { if (/Players can see Local Postings/.test(l.textContent)) l.remove(); });
   };
   seat(GM); render();
-})();`);
+})();
+// ===== end of Local Postings, single-user page =====`);
   done.push('Local Postings');
 }
 if (s === orig) { console.log(page + ' already has everything. Nothing was changed.'); process.exit(0); }
