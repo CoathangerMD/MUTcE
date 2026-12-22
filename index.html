@@ -1,7 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1514">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mercenary Unit Threat & Capability Evaluation</title>
 <style>
@@ -13,6 +15,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,select,summary,label.ck,.tab{touch-action:manipulation}
 @media (max-width:720px){input,textarea,select{font-size:16px}.f.wide{flex:1 1 100%;min-width:0}}
+html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Segoe UI",Helvetica,Arial,sans-serif;padding:12px;max-width:1100px;margin-inline:auto}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px}
 .masthead{position:relative;overflow:hidden;background:#06120e;border:2px solid #1f3b32;border-radius:12px;margin-bottom:14px;box-shadow:inset 0 0 22px rgba(0,0,0,.7)}
@@ -316,6 +319,8 @@ body{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))}
 .atlink{background:none;border:0;padding:6px 2px;min-height:32px;font:inherit;font-weight:700;color:var(--acc);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;overflow-wrap:anywhere}.atlink:hover,.atlink:focus-visible{color:inherit}.atrow .hint{flex:1 1 260px}
 #atlas-root .map[data-ph] .vig,#atlas-root .map[data-ph] .noise{display:none!important}#atlas-root .map[data-ph] #at-m,#atlas-root .map[data-ph] #at-gc{filter:none!important}#atlas-root .map[data-ph]{box-shadow:none!important}
 #atlas-root .map[data-ph] .vig,#atlas-root .map[data-ph] .noise{display:none!important}#atlas-root .map[data-ph] #at-m,#atlas-root .map[data-ph] #at-gc{filter:none!important}#atlas-root .map[data-ph]{box-shadow:inset 0 0 18px rgba(0,0,0,.6)!important;border-color:#1f3b32!important}
+.cas{border:1px solid var(--line);border-left:3px solid #c81e2d;border-radius:6px;padding:8px 10px;margin:10px 0;font-size:13px}.cas b{display:block;font:700 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}.cask{color:#e0605a}.casm{color:#5fd0b0}
+#vlog{margin:18px 0 8px;color:var(--dim);font-size:13px}#vlog summary{cursor:pointer;font:700 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}#vlog dl{margin:8px 0 0}#vlog dt{font:700 12px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);margin-top:8px}#vlog dd{margin:2px 0 0 14px}#vlog ul{margin:2px 0;padding-left:18px}
 </style>
 </head>
 <body>
@@ -334,6 +339,9 @@ body{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))}
 <div class="row" style="margin-top:6px"><button id="bkc">Copy archive text</button><button id="bkl">Restore from pasted text</button><span id="bkm"></span></div>
 </details>
 <div id="rst" class="sec cs" style="margin-top:16px"><h2><span class="no">⚠</span>Records purge</h2><div class="row"><div style="flex:1;min-width:200px" class="hint">Permanently erase every personnel file, ledger entry, mission record, unit record and inventory held at this terminal, and open a fresh file.</div><button id="rstb" class="rstbtn">INITIATE FILE PURGE…</button></div></div>
+<!-- version log -->
+<details id="vlog"><summary>Version log</summary><dl><dt>2026.12.21b</dt><dd><ul><li>Planet zoom: − / + buttons, mouse wheel or two-finger pinch. Close-together sites spread apart.</li><li>Missing in action: "missing since" date, and the mission they went missing on.</li><li>Killed in action: the mission they died on. Each mission sheet lists its casualties.</li><li>Full mission site names on the planet view (no more cut-off labels).</li><li>Always uses the dark look, including on iPhones set to Light Mode.</li><li>Only the GM can add or change pilot pictures.</li><li>This version log.</li></ul></dd><dt>2026.12.21</dt><dd><ul><li>Clan space: a red border line and shading replace the flashing occupation effects; dropped once the Clan Civil War era begins.</li><li>Periphery worlds reported as unknown but held by the Clans show their true owner.</li><li>Tables seat up to 8 players plus the GM; the access point shows the right seat count.</li><li>Only the GM can move or remove mission sites on the atlas.</li></ul></dd><dt>2026.12.20</dt><dd><ul><li>Local Postings: side jobs, the GM job board and rolls.</li><li>Compact dice and hit tools.</li><li>Generated surfaces for every charted world.</li><li>Mission locations link to their spot in the Star Atlas.</li><li>Fixes to the single-user page: same-name pilots, the posting board and "Acting as".</li></ul></dd><dt>Earlier</dt><dd><ul><li>Personnel files, Combat Ledger, Operations, the Star Atlas, and the LAN and online tables.</li></ul></dd></dl></details>
+<!-- end of version log -->
 <div id="irm" class="modal" hidden><div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="irh" aria-describedby="ird"><div class="mh-strip"></div>
 <div class="mbody"><div class="mh-over">COMSTAR · ROM THREAT ASSESSMENT DIVISION</div>
 <h2 id="irh">⚠ Authorize record restoration?</h2>
@@ -446,12 +454,26 @@ function render(){
 // ---- missing in action (pilots whose player left) ----
 // Only the GM sets this (the server keeps it out of the fields players may edit). Marking a pilot recovered
 // writes a one-line note into "Past engagements" so the history is not lost.
+/* ===== casualties ===== */
+const casMs=()=>(S.missions||[]).filter(m=>m&&m.kind!=='operation').slice().sort((a,b)=>(b.seq||0)-(a.seq||0));
+const casRef=m=>(m.seq?'M-'+String(m.seq).padStart(3,'0')+' \u00b7 ':'')+(m.title||'Untitled');
+const casTxt=(id,low)=>{const m=id&&(S.missions||[]).find(x=>x.id===id);return m?(low?' (during '+casRef(m)+')':' \u00b7 DURING '+(m.seq?'M-'+String(m.seq).padStart(3,'0'):String(m.title||'MISSION').toUpperCase())):''};
+function casPick(p,key,dkey,label){const sel=h('select',{class:'caspick','aria-label':label});sel.append(h('option',{value:'',textContent:'Not linked to a mission'}));
+  casMs().forEach(m=>sel.append(h('option',{value:m.id,textContent:casRef(m)+(m.date?' ('+m.date+')':''),selected:p[key]===m.id})));
+  if(p[key]&&!casMs().some(m=>m.id===p[key]))sel.append(h('option',{value:p[key],textContent:'(mission removed)',selected:true}));
+  sel.addEventListener('change',()=>{const v=sel.value;if(v)p[key]=v;else delete p[key];const m=v&&S.missions.find(x=>x.id===v);
+    if(m&&!(p[dkey]||'').trim()&&/^\d{4}-\d{2}(-\d{2})?$/.test(String(m.date||'').trim()))p[dkey]=String(m.date).trim();save();render()});
+  const w=field(label,sel);w.style.maxWidth='420px';return w}
+function casLine(m){const k=(S.pilots||[]).filter(p=>p.kia&&p.kiaMission===m.id),x=(S.pilots||[]).filter(p=>p.mia&&!p.kia&&p.miaMission===m.id);if(!k.length&&!x.length)return null;
+  const nm=(p,d)=>(p.name||'Unnamed')+(d?' ('+d+')':'');
+  return h('div',{class:'cas'},h('b',{textContent:'Casualties on file'}),k.length?h('div',{class:'cask',textContent:'Killed in action: '+k.map(p=>nm(p,p.kiaDate)).join(', ')}):null,x.length?h('div',{class:'casm',textContent:'Missing in action: '+x.map(p=>nm(p,p.miaDate&&'since '+p.miaDate)).join(', ')}):null)}
+/* ===== end of casualties ===== */
 function setMia(p,on){
   if(on){p.mia=true;p.kia=false;if(!p.miaDate)p.miaDate=worldStamp().slice(0,10)}
   else{const d=(p.miaDate||'').trim(),n=(p.miaNote||'').trim().replace(/[.\s]+$/,'');
-    if(d||n){const line='Missing in action'+(d?' '+d:'')+(n?' \u2014 '+n:'')+'. Recovered '+worldStamp().slice(0,10)+'.';
+    if(d||n){const line='Missing in action'+(d?' since '+d:'')+casTxt(p.miaMission,true)+(n?' \u2014 '+n:'')+'. Recovered '+worldStamp().slice(0,10)+'.';
       const old=(p.past||'').replace(/\s+$/,'');p.past=old?old+'\n'+line:line}
-    delete p.mia;delete p.miaDate;delete p.miaNote}
+    if(p.kia&&p.miaMission&&!p.kiaMission)p.kiaMission=p.miaMission;delete p.mia;delete p.miaDate;delete p.miaNote;delete p.miaMission}
   save();render()}
 
 function pilotsView(){
@@ -654,7 +676,7 @@ function missionSheet(m){
       h('div',{class:'row'},field('Contract payout (C-bills)',track(bind(m,'payout','number','0')),'n'),field('Salvage value (C-bills)',track(bind(m,'salvage','number','0')),'n'),
         field('Enemy units destroyed',track(bind(m,'destroyed','number','0')),'n')),
       h('p',{class:'hint',id:'mtotal',textContent:'Total earned: '+fmt(tot)+'. Recording a payout here does not change any wallet; pay out through the Combat Ledger.'}),
-      field('Own losses and damage',area('losses','Units lost or crippled, pilots hurt or killed, ammunition and repair costs…',3)),
+      casLine(m),field('Own losses and damage',area('losses','Units lost or crippled, pilots hurt or killed, ammunition and repair costs…',3)),
       field('Debrief',area('debrief','After-action report: what happened, how it ended, consequences, loose ends…',5)),
       h('p',{class:'mrom',id:'mrom',textContent:romOf(m)}),
       h('div',{class:'row mcredit'},m.creditedTo
@@ -719,11 +741,12 @@ function picBox(p,lbl){
     fr.onload=()=>{const im=new Image();im.onload=()=>{
       const k=Math.min(1,320/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*k),ht=Math.round(im.naturalHeight*k);
       const c=document.createElement('canvas');c.width=w;c.height=ht;c.getContext('2d').drawImage(im,0,0,w,ht);
-      p.pic=c.toDataURL('image/webp',0.85);save();sync()};im.src=fr.result};
+      let d=c.toDataURL('image/webp',0.85);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/jpeg',0.85);p.pic=d;save();sync()};im.src=fr.result};
     fr.readAsDataURL(f)});
   up.addEventListener('click',()=>inp.click());
   rm.addEventListener('click',()=>{p.pic='';save();sync()});
   sync();
+  if(typeof isPlayer==='function'&&isPlayer()&&!lbl)return h('div',{class:'pw'},view); // only the GM adds or changes pilot pictures
   return h('div',{class:'pw'},view,h('div',{class:'row',style:'gap:6px'},up,rm),inp);
 }
 // ---- ComStar Lethality Rating ----
@@ -894,27 +917,27 @@ function sheet(p){
     inj.append(h('label',{class:'tk'},cb,h('span',{textContent:['+3','+5','+7','+10','+11'][i]})));
   });
   upd();
-  const kcb=h('input',{type:'checkbox',checked:!!p.kia,'aria-label':'Killed in action',title:'Killed in action',on:{change:e=>{p.kia=e.target.checked;if(p.kia){if(p.mia&&p.miaNote&&!p.kiaNote)p.kiaNote=p.miaNote;delete p.mia;delete p.miaDate;delete p.miaNote}save();render()}}});
+  const kcb=h('input',{type:'checkbox',checked:!!p.kia,'aria-label':'Killed in action',title:'Killed in action',on:{change:e=>{p.kia=e.target.checked;if(p.kia){if(p.mia&&p.miaNote&&!p.kiaNote)p.kiaNote=p.miaNote;if(p.kia&&p.miaMission&&!p.kiaMission)p.kiaMission=p.miaMission;delete p.mia;delete p.miaDate;delete p.miaNote;delete p.miaMission}save();render()}}});
   inj.append(h('label',{class:'tk kia'},kcb,h('span',{textContent:'KIA'})));
   if(!isPlayer())inj.append(h('label',{class:'tk miat'},h('input',{type:'checkbox',checked:!!p.mia,'aria-label':'Missing in action',title:'Missing in action (pilot\u2019s player left)',on:{change:e=>setMia(p,e.target.checked)}}),h('span',{textContent:'MIA'})));
-  let kd=null,kn=null,md=null,mn=null;
-  if(p.mia&&!p.kia&&!isPlayer()){const di=h('input',{type:'text',inputMode:'numeric',maxLength:12,value:p.miaDate||'',placeholder:'e.g. 3052-06-14','aria-label':'Date last seen'});
+  let kd=null,kn=null,md=null,mn=null,km=null,mm=null;
+  if(p.mia&&!p.kia&&!isPlayer()){const di=h('input',{type:'text',inputMode:'numeric',maxLength:12,value:p.miaDate||'',placeholder:'e.g. 3052-06-14','aria-label':'Missing since'});
     di.addEventListener('input',()=>{di.value=di.value.replace(/[^0-9\/.\-]/g,'');p.miaDate=di.value;save()});
     di.addEventListener('change',render);
-    md=field('Last seen (numbers only)',di);md.style.maxWidth='260px';
+    md=field('Missing since (numbers only)',di);md.style.maxWidth='260px';mm=casPick(p,'miaMission','miaDate','Went missing during mission');
     mn=field('Last known location and circumstances',h('textarea',{rows:3,value:p.miaNote||'',placeholder:'Where they were last seen, who they were with, why the player left\u2026',on:{input:e=>{p.miaNote=e.target.value;save()}}}))}
   if(p.kia){const di=h('input',{type:'text',inputMode:'numeric',maxLength:12,value:p.kiaDate||'',placeholder:'e.g. 3052-06-14','aria-label':'Date of death'});
     di.addEventListener('input',()=>{di.value=di.value.replace(/[^0-9\/.\-]/g,'');p.kiaDate=di.value;save()});
     di.addEventListener('change',render);
-    kd=field('Date of death (numbers only)',di);kd.style.maxWidth='260px';
+    kd=field('Date of death (numbers only)',di);kd.style.maxWidth='260px';if(!isPlayer())km=casPick(p,'kiaMission','kiaDate','Killed during mission');else if(p.kiaMission){km=h('p',{class:'hint',textContent:'Killed during '+casTxt(p.kiaMission,true).slice(9,-1)})}
     kn=field('Where and how they died',h('textarea',{rows:3,value:p.kiaNote||'',placeholder:'Battle, world, circumstances, who was with them…',on:{input:e=>{p.kiaNote=e.target.value;save()}}}))}
   wrap.append(h('div',{class:'sec injsec'},h('h2',{textContent:'Injuries (modifier per hit)'}),
-    (kd||kn||md||mn)?h('div',{class:'row',style:'align-items:flex-start'},h('div',{},inj,cnt),
-      h('div',{style:'flex:1;min-width:260px;display:flex;flex-direction:column;gap:10px'},kd,kn,md,mn)):[inj,cnt]));
+    (kd||kn||md||mn||km||mm)?h('div',{class:'row',style:'align-items:flex-start'},h('div',{},inj,cnt),
+      h('div',{style:'flex:1;min-width:260px;display:flex;flex-direction:column;gap:10px'},kd,km,kn,md,mm,mn)):[inj,cnt]));
   wrap.append(h('div',{class:'sec'},h('h2',{textContent:'Biography'}),h('textarea',{rows:6,value:p.bio||'',placeholder:'Background, personality, history, connections…',on:{input:e=>{p.bio=e.target.value;save()}}})));
   wrap.append(h('div',{class:'sec'},h('h2',{textContent:'Past engagements & awards'}),h('textarea',{rows:6,value:p.past||'',placeholder:'Previous contracts, battles, commendations, medals…',on:{input:e=>{p.past=e.target.value;save()}}})));
-  if(p.kia){wrap.classList.add('dead');wrap.append(h('div',{class:'kiaov','aria-hidden':'true'},h('div',{class:'kiatape'},h('span',{textContent:'DECEASED \u00b7 FILE CLOSED \u00b7 '.repeat(14)})),h('div',{class:'kiastamp'},h('div',{class:'ks1',textContent:'KILLED IN ACTION'}),h('div',{class:'ks2',textContent:'PERSONNEL FILE CLOSED'}),h('div',{class:'ks3',textContent:pilotRef(p)+' \u00b7 '+(p.kiaDate?'\u2020 '+p.kiaDate:'DATE OF DEATH NOT RECORDED')}))))}
-  if(p.mia&&!p.kia){wrap.classList.add('missing');wrap.append(h('div',{class:'kiaov miaov','aria-hidden':'true'},h('div',{class:'kiatape'},h('span',{textContent:'MISSING IN ACTION \u00b7 NO CONTACT \u00b7 '.repeat(12)})),h('div',{class:'kiastamp'},h('div',{class:'ks1',textContent:'MISSING IN ACTION'}),h('div',{class:'ks2',textContent:'NO CONTACT'}),h('div',{class:'ks3',textContent:pilotRef(p)+' \u00b7 '+(p.miaDate?'LAST SEEN '+p.miaDate:'DATE NOT RECORDED')}))))}
+  if(p.kia){wrap.classList.add('dead');wrap.append(h('div',{class:'kiaov','aria-hidden':'true'},h('div',{class:'kiatape'},h('span',{textContent:'DECEASED \u00b7 FILE CLOSED \u00b7 '.repeat(14)})),h('div',{class:'kiastamp'},h('div',{class:'ks1',textContent:'KILLED IN ACTION'}),h('div',{class:'ks2',textContent:'PERSONNEL FILE CLOSED'}),h('div',{class:'ks3',textContent:pilotRef(p)+' \u00b7 '+(p.kiaDate?'\u2020 '+p.kiaDate:'DATE OF DEATH NOT RECORDED')+casTxt(p.kiaMission)}))))}
+  if(p.mia&&!p.kia){wrap.classList.add('missing');wrap.append(h('div',{class:'kiaov miaov','aria-hidden':'true'},h('div',{class:'kiatape'},h('span',{textContent:'MISSING IN ACTION \u00b7 NO CONTACT \u00b7 '.repeat(12)})),h('div',{class:'kiastamp'},h('div',{class:'ks1',textContent:'MISSING IN ACTION'}),h('div',{class:'ks2',textContent:'NO CONTACT'}),h('div',{class:'ks3',textContent:pilotRef(p)+' \u00b7 '+(p.miaDate?'MISSING SINCE '+p.miaDate:'DATE NOT RECORDED')+casTxt(p.miaMission)}))))}
   wrap.firstChild.after(wrap.querySelector('.injsec'));
   wrap.children[2].after(wrap.querySelector('.qsec'));
   // ComStar personnel file styling
@@ -2205,9 +2228,9 @@ function drawGlobe(){
  const cv=$('#at-gc');if(!cv)return;const P=curP();if(!P)return;const bw=cv.clientWidth,bh=cv.clientHeight;if(!bw||!bh)return;
  const dpr=Math.min(2.5,window.devicePixelRatio||1),W=Math.round(bw*dpr),H=Math.round(bh*dpr),ctx=cv.getContext('2d');
  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;GBK=''}
- const T=globeSrc(P),sc=W/800,R=190*sc,cx=400*sc,cy=290*H/600;
+ const T=globeSrc(P),Z=PZ(),sc=W/800,R=190*sc*Z,cx=400*sc,cy=(290+Z*(290-PY()))*H/600;
  if(!T){if(GBK!=='none'){ctx.clearRect(0,0,W,H);GBK='none'}return}
- const moving=V.spin&&!RM,D=Math.max(64,Math.min(Math.round(2*R),moving?600:1200)),key=T.id+'|'+(T.v||0)+'|'+T.w+'|'+V.rot.toFixed(4)+'|'+D+'|'+W+'x'+H;if(key===GBK)return;if(moving&&GBT>12&&(++GBF&1))return;GBK=key;const t0=performance.now(); // slow device: spin at half the frame rate
+ const moving=V.spin&&!RM,D=Math.max(64,Math.min(Math.round(2*R),moving?600:1200)),key=T.id+'|'+(T.v||0)+'|'+T.w+'|'+V.rot.toFixed(4)+'|'+D+'|'+W+'x'+H+'|'+Z.toFixed(3)+'|'+PY().toFixed(1);if(key===GBK)return;if(moving&&GBT>12&&(++GBF&1))return;GBK=key;const t0=performance.now(); // slow device: spin at half the frame rate
  if(!GB||GB.D!==D){const c=document.createElement('canvas');c.width=c.height=D;const x=c.getContext('2d'),img=x.createImageData(D,D),r=D/2,pos=[],lam=[],vv=[],kk=[];
   for(let j=0;j<D;j++){const dy=(r-j-.5)/r;for(let i=0;i<D;i++){const dx=(i+.5-r)/r,r2=dx*dx+dy*dy;if(r2>=1)continue;const z=Math.sqrt(1-r2);pos.push((j*D+i)*4);lam.push(Math.atan2(dx,z));vv.push(.5-Math.asin(dy)/Math.PI);kk.push(.6+.4*z)}}
   GB={D,c,x,img,pos:Int32Array.from(pos),lam:Float32Array.from(lam),vv:Float32Array.from(vv),kk:Float32Array.from(kk)}}
@@ -3062,29 +3085,39 @@ function sysTick(){if(V.l!=='sys')return;const P=plOf(V.sys);ROOT.querySelectorA
 function plSetup(){const P=curP(),q=rng(V.sys+P.n),nw=P.gas||P.map?0:Math.round(P.w/100*26),nl=P.gas||P.map?0:Math.max(6,22-nw);$('#at-gc').style.display='block';if(P.map)glInit(P);V.bd=Array.from({length:10},()=>({o:.12+q()*.3,d:q()<.5}));V.fort=P.hedge?Array.from({length:9},()=>({la:(q()-.5)*2.2,lo:q()*6.28})):[];
  V.pt=[...Array.from({length:nw},()=>({la:(q()-.5)*2.6,lo:q()*6.28,s:.12+q()*.26,w:1,o:.55+q()*.35})),...Array.from({length:nl},()=>({la:(q()-.5)*2.6,lo:q()*6.28,s:.1+q()*.24,w:0,d:q()<.6,o:.15+q()*.25}))];
  let o=`<defs><radialGradient id="atag"><stop offset=".86" stop-color="${P.L}" stop-opacity="0"/><stop offset=".92" stop-color="${P.L}" stop-opacity=".45"/><stop offset="1" stop-color="${P.L}" stop-opacity="0"/></radialGradient><radialGradient id="atsh" cx=".35" cy=".35" r=".85"><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".78"/></radialGradient><clipPath id="atcp"><circle cx="400" cy="290" r="190"/></clipPath></defs>`;
- const r=rng('bg'+P.n);for(let i=0;i<130;i++){const sx=r()*800,sy=r()*600,sr=.4+r()*.9,so=.15+r()*.3;if(Math.hypot(sx-400,sy-290)>196)o+=`<circle cx="${sx}" cy="${sy}" r="${sr}" fill="#6fb8a0" opacity="${so}"/>`}
+ o+='<g id="at-stars">';const r=rng('bg'+P.n);for(let i=0;i<130;i++){const sx=r()*800,sy=r()*600,sr=.4+r()*.9,so=.15+r()*.3;if(Math.hypot(sx-400,sy-290)>196)o+=`<circle cx="${sx}" cy="${sy}" r="${sr}" fill="#6fb8a0" opacity="${so}"/>`}o+='</g>';
  M.setAttribute('viewBox','0 0 800 600');M.innerHTML=o+`<g id="at-dyn"></g>${P.hedge?'<text id="at-hdg" class="lb" x="12" y="22" font-size="11"></text>':''}<text class="lb" x="790" y="590" text-anchor="end" font-size="9">${P.earth?'TERRA · SURFACE AS CHARTED':'ROM SURFACE SURVEY'}${P.xt?' · TYPE EXTRAPOLATED':''}</text>`}
-const proj=(la,lo)=>{const l=lo+V.rot,z=Math.cos(la)*Math.cos(l);return{z,x:400+190*Math.cos(la)*Math.sin(l),y:290-190*Math.sin(la)}};
+/* ===== planet zoom ===== */
+const PZ=()=>V.l==='pl'&&V.pz>1?V.pz:1,PY=()=>PZ()>1&&Number.isFinite(V.py)?V.py:290;
+const proj=(la,lo)=>{const l=lo+V.rot,z=Math.cos(la)*Math.cos(l),Z=PZ();return{z,x:400+Z*190*Math.cos(la)*Math.sin(l),y:290+Z*(290-190*Math.sin(la)-PY())}};
+function plZoom(f,sx,sy){const Z0=PZ(),Z=Math.max(1,Math.min(12,Z0*f));if(Math.abs(Z-Z0)<1e-6)return;if(sx==null){sx=400;sy=290}
+ const ux=sx/1,uy=PY()+(sy-290)/Z0,dx=(400+(ux-400)/Z0-400)/190,dy=(290-uy)/190;V.pz=Z;
+ if(Z<=1.001){V.pz=1;V.py=290}
+ else if(dx*dx+dy*dy<1){const la=Math.asin(dy),lo=Math.asin(Math.max(-1,Math.min(1,dx/Math.cos(la))))-V.rot,v=(sx-400)/(Z*190*Math.cos(la));V.py=290-190*Math.sin(la)-(sy-290)/Z;if(Math.abs(v)<=1)V.rot=Math.asin(v)-lo}
+ else V.py=uy-(sy-290)/Z;
+ if(V.pz>1)V.py=Math.max(100,Math.min(480,V.py));if((Z0>1)!==(V.pz>1))side();else{const b=ROOT.querySelector('[data-a="pzr"]');if(b)b.textContent='Zoom ×'+V.pz.toFixed(1)+' · Reset'}}
+/* ===== end of planet zoom ===== */
 const ringArc=f=>`<g transform="translate(400 290) rotate(-16)">${[[255,5,.28],[280,16,.62],[308,11,.5],[326,3,.35]].map(r=>`<path d="M ${r[0]} 0 A ${r[0]} ${r[0]*.157} 0 0 ${f} -${r[0]} 0" fill="none" stroke="#d8c392" stroke-opacity="${r[2]}" stroke-width="${r[1]}"/>`).join('')}</g>`;
-function plTick(){const P=curP(),R=190,cx=400,cy=290;let o='',front='';drawGlobe();if(P.hedge){const t=$('#at-hdg');if(t){const occ=own(sysBy(V.sys))==='\u0000';t.textContent=occ?'⛨ HEDGEHOG WORLD · DEFENCES OVERRUN · PLATFORMS DARK':'⛨ HEDGEHOG WORLD · ORBITAL DEFENCE PLATFORMS AND HARDENED GROUND SITES';t.style.fill=occ?'#8a96a0':'#ff9a4a'}}
+function plTick(){const P=curP(),Z=PZ(),R=190*Z,cx=400,cy=290+Z*(290-PY());{const cp=M.querySelector('#atcp circle');if(cp){cp.setAttribute('cy',cy);cp.setAttribute('r',R)}const st=M.querySelector('#at-stars');if(st)st.style.display=Z>1?'none':''}let o='',front='';drawGlobe();if(P.hedge){const t=$('#at-hdg');if(t){const occ=own(sysBy(V.sys))==='\u0000';t.textContent=occ?'⛨ HEDGEHOG WORLD · DEFENCES OVERRUN · PLATFORMS DARK':'⛨ HEDGEHOG WORLD · ORBITAL DEFENCE PLATFORMS AND HARDENED GROUND SITES';t.style.fill=occ?'#8a96a0':'#ff9a4a'}}
  (P.mo||[]).forEach((m,i)=>{const a=V.t*(.55-i*.2)+i*2.4,rr=P.mf?1.35+.65*P.mf[i]:1.55+i*.45,ox=R*rr,oy=R*.2*rr,x=cx+ox*Math.cos(a),y=cy+oy*Math.sin(a),el=`${MOON(P,m,i,x,y)}${P.mo.length<=6||P.mr[i]>.008?`<text class="lb" x="${x+MR(P,i)+6}" y="${y+4}" font-size="10">${E(m.toUpperCase())}</text>`:''}`;if(Math.sin(a)<0)o+=el;else front+=el});
  if(P.minor){const r2=rng('minor'+P.n);for(let i=0;i<Math.min(P.minor,70);i++){const a=V.t*(.06+r2()*.1)*(r2()<.5?1:-1)+r2()*6.283,rr=1.2+r2()*.8,tl=.08+r2()*.3,x=cx+R*rr*Math.cos(a),y=cy+R*rr*tl*Math.sin(a),el=`<circle cx="${x}" cy="${y}" r="${.9+r2()*.9}" fill="#9fb5ad" opacity=".55"/>`;if(Math.sin(a)<0)o+=el;else front+=el}o+=`<text class="lb" x="${cx}" y="${cy+R*1.28+30}" text-anchor="middle" font-size="9" style="fill:#7d968c">+${P.minor} MINOR AND IRREGULAR MOONS</text>`}
  if(P.hedge){const occ=own(sysBy(V.sys))==='\u0000',n=14,ox=R*1.3,oy=R*.34,dead=[2,5,6,9,11];for(let i=0;i<n;i++){const a=V.t*.12+i*6.283185/n,x=cx+ox*Math.cos(a),y=cy+oy*Math.sin(a),big=i%7===0,s=big?4.5:3;let el;
  if(occ&&dead.includes(i)){el=`<g transform="translate(${x} ${y})" opacity=".7"><circle cx="-5" cy="-2" r="1.3" fill="#5a625f"/><circle cx="3" cy="3" r="1.6" fill="#4a5250"/><circle cx="6" cy="-4" r="1" fill="#6a726f"/><circle cx="-1" cy="5" r="1.1" fill="#4a5250"/></g>`}
  else el=`<g transform="translate(${x} ${y})">${occ?'':`<line x1="0" y1="0" x2="${(cx-x)*.07}" y2="${(cy-y)*.07}" stroke="#ff9a4a" stroke-width="1.5"/>`}<rect x="${-s}" y="${-s}" width="${2*s}" height="${2*s}" fill="${occ?'#3b4440':(big?'#ffb36b':'#ff9a4a')}" stroke="${occ?'#6a726f':'#06120e'}" ${big?'transform="rotate(45)"':''}/>${occ&&!big?`<line x1="${-s}" y1="${-s}" x2="${s}" y2="${s}" stroke="#06120e" stroke-width="1"/>`:''}</g>`;
  if(Math.sin(a)<0)o+=el;else front+=el}}
- if(P.ring)o+=ringArc(0);o+=`<circle cx="${cx}" cy="${cy}" r="${R*1.16}" fill="url(#atag)"/><g clip-path="url(#atcp)">`;
+ if(P.ring&&Z===1)o+=ringArc(0);o+=`<circle cx="${cx}" cy="${cy}" r="${R*1.16}" fill="url(#atag)"/><g clip-path="url(#atcp)">`;
  
  for(let lo=0;lo<360;lo+=30){let pts='';for(let la=-90;la<=90;la+=15){const q=proj(la*Math.PI/180,lo*Math.PI/180);if(q.z>0)pts+=`${q.x.toFixed(1)},${q.y.toFixed(1)} `}o+=`<polyline points="${pts}" fill="none" stroke="#d9fff2" stroke-opacity=".16"/>`}
  [-60,-30,0,30,60].forEach(la=>{const t=la*Math.PI/180;o+=`<line x1="${cx-R*Math.cos(t)}" x2="${cx+R*Math.cos(t)}" y1="${cy-R*Math.sin(t)}" y2="${cy-R*Math.sin(t)}" stroke="#d9fff2" stroke-opacity=".16"/>`});
  o+=`</g><circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#atsh)"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${P.L}" stroke-opacity=".6"/>`;
  (V.fort||[]).forEach(f=>{const q=proj(f.la,f.lo);if(q.z>.05){const occ=own(sysBy(V.sys))==='\u0000';o+=occ?`<g transform="translate(${q.x} ${q.y})"><path d="M0 -6 L6 5 L-6 5Z" fill="none" stroke="#5a625f" stroke-width="2"/><path d="M-4 -3 L4 4M4 -3 L-4 4" stroke="#8a2630" stroke-width="1.5"/><path d="M0 -7 q4 -5 0 -10 q-4 -5 0 -10" fill="none" stroke="#9aa5a0" stroke-opacity=".5" stroke-width="2"/></g>`:`<g transform="translate(${q.x} ${q.y})"><path d="M0 -6 L6 5 L-6 5Z" fill="none" stroke="#ff9a4a" stroke-width="2"/><circle r="1.6" fill="#ff9a4a"/></g>`}});
  S.missions.filter(m=>m.sys===V.sys&&m.pl===V.pl).forEach(m=>{const q=proj(m.lat,m.lon);if(q.z<=0)return;const c=ST[m.status]||'#8fa59a';
-  o+=`<g transform="translate(${q.x} ${q.y})">${m.id===V.mid?`<circle r="13" fill="none" stroke="#d9fff2" stroke-dasharray="3 3"/>`:''}<path d="M0 -8 L6 0 L0 8 L-6 0Z" fill="${c}" stroke="#06120e" stroke-width="1.5"/><text class="lb" x="10" y="4" font-size="11" style="fill:#e6f7ef;paint-order:stroke;stroke:#06120e;stroke-width:3px">${E((m.title||'').slice(0,22))}</text></g>`});
+  o+=`<g transform="translate(${q.x} ${q.y})">${m.id===V.mid?`<circle r="13" fill="none" stroke="#d9fff2" stroke-dasharray="3 3"/>`:''}<path d="M0 -8 L6 0 L0 8 L-6 0Z" fill="${c}" stroke="#06120e" stroke-width="1.5"/>${SITELBL(m.title||'',q.x)}</g>`});
  (P.pins||[]).forEach(m=>{const q=proj(m.la,m.lo);if(q.z<=0)return;o+=`<g transform="translate(${q.x} ${q.y})"><circle r="9" fill="none" stroke="#ff5a66" stroke-width="2"/><path d="M-5 -5L5 5M5 -5L-5 5" stroke="#ff5a66" stroke-width="2"/><text class="lb" x="12" y="4" font-size="11" style="fill:#ffb3b9;paint-order:stroke;stroke:#06120e;stroke-width:3px">${E(m.t.toUpperCase())}</text></g>`});
- $('#at-dyn').innerHTML=o+front+(P.ring?ringArc(1):'')}
+ $('#at-dyn').innerHTML=o+front+(P.ring&&Z===1?ringArc(1):'')}
+function SITELBL(t,x){const w=String(t).trim().split(/\s+/),L=[];let c='';w.forEach(x=>{if(c&&(c+' '+x).length>22){L.push(c);c=x}else c=c?c+' '+x:x});if(c)L.push(c);const r=x>560;return `<text class="lb" x="${r?-10:10}" y="${4-(L.length-1)*6}" font-size="11" text-anchor="${r?'end':'start'}" style="fill:#e6f7ef;paint-order:stroke;stroke:#06120e;stroke-width:3px">${L.map((l,i)=>`<tspan x="${r?-10:10}" dy="${i?12:0}">${E(l)}</tspan>`).join('')}</text>`}
 const proj2=m=>proj(m.lat,m.lon);
-function unp(e){const r=M.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*800,y=(e.clientY-r.top)/r.height*600,dx=(x-400)/190,dy=(290-y)/190;if(dx*dx+dy*dy>1)return null;const la=Math.asin(dy),lam=Math.asin(Math.max(-1,Math.min(1,dx/Math.cos(la))));return{x,y,la,lo:lam-V.rot}}
+function unp(e){const r=M.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*800,y=(e.clientY-r.top)/r.height*600,dx=(x-400)/PZ()/190,dy=(290-(PY()+(y-290)/PZ()))/190;if(dx*dx+dy*dy>1)return null;const la=Math.asin(dy),lam=Math.asin(Math.max(-1,Math.min(1,dx/Math.cos(la))));return{x,y,la,lo:lam-V.rot}}
 function draw(){if(V.l!=='pl'){$('#at-gc').style.display='none';PSURF.stop()}if(V.l==='sec'){M.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);M.innerHTML=secSvg()}else if(V.l==='sys'){M.setAttribute('viewBox','0 0 800 600');M.innerHTML=sysSvg();sysTick()}else{plSetup();plTick()}$('#at-hud').textContent=''}
 
 function mrow(m){return`<div class="mrow ${m.id===V.mid?'on':''}" data-m="${m.id}"><b>${E(m.title)}</b><span class="mst ${m.status}">${m.status}</span><small>${E(m.sys)} › ${E(m.pl)}${m.land?' · '+E(m.land):''}${m.date?' · '+E(m.date):''}</small></div>`}
@@ -3127,14 +3160,14 @@ function side(){let o='',m=curM();
   [['Type',p.ty],['System position',p.pos?['','First','Second','Third','Fourth','Fifth','Sixth','Seventh'][p.pos]:'not stated'],['Moons',((p.mo&&p.mo.join(', '))||'none listed')+(p.minor?', plus '+p.minor+' minor and irregular moons':'')],['Known moons',p.mt],['Jump point',p.jp],['Surface gravity',p.g&&(/level\)/.test(p.g)?p.g:p.g+' g')],['Atmosphere',p.at],['Equatorial temp',p.tp],['Surface water',p.w?(p.xt?'About '+p.w+'% (estimate)':p.w+'%'):null],['Highest native life',p.li],['Landmasses',p.lm&&p.lm.join(', ')],['Conditions',p.cond],['Habitability',p.hab],['Assessment',p.use],['Population',p.pp],['Capital',p.cap],['HPG',p.hpg],['Survey status',p.g?'Confirmed':null]].forEach(r=>{if(r[1])o+=`<div class="k"><span>${r[0]}</span><b>${E(r[1])}</b></div>`});
   if(p.note)o+=`<p class="hint">${E(p.note)}</p>`;
   if(p.loc&&p.loc.length)o+=`<div class="sh">Known locations</div>`+p.loc.map(l=>`<div class="k"><span>${E(l[0])}</span><b>${E(l[1])}</b></div>`).join('')+`<p class="hint">No survey fix is on file for these, so they are not pinned.</p>`;
-  o+=`<div class="row">${ATRO()?'':`<button class="csbtn ${V.add?'on':''}" data-a="add">${V.add?'Click the planet…':'Mark mission site'}</button>`}<button class="csbtn ${V.spin?'on':''}" data-a="spin">Spin</button></div>${ATRO()?'':`<label class="f">Place an existing mission<select data-assign="1"><option value="">Choose a mission…</option>${(S.missions||[]).filter(x=>!isOp(x)).map(x=>`<option value="${E(x.id)}" ${V.assign===x.id?'selected':''}>${E((x.seq?'M-'+String(x.seq).padStart(3,'0')+' · ':'')+(x.title||'Untitled')+(x.sys?' (on '+x.sys+' › '+x.pl+')':''))}</option>`).join('')}</select></label>`}<div class="sh">Mission sites</div>`;
+  o+=`<div class="row">${ATRO()?'':`<button class="csbtn ${V.add?'on':''}" data-a="add">${V.add?'Click the planet…':'Mark mission site'}</button>`}<button class="csbtn ${V.spin?'on':''}" data-a="spin">Spin</button>${PZ()>1?`<button class="csbtn on" data-a="pzr" title="Back to the whole world">Zoom ×${PZ().toFixed(1)} · Reset</button>`:''}</div>${ATRO()?'':`<label class="f">Place an existing mission<select data-assign="1"><option value="">Choose a mission…</option>${(S.missions||[]).filter(x=>!isOp(x)).map(x=>`<option value="${E(x.id)}" ${V.assign===x.id?'selected':''}>${E((x.seq?'M-'+String(x.seq).padStart(3,'0')+' · ':'')+(x.title||'Untitled')+(x.sys?' (on '+x.sys+' › '+x.pl+')':''))}</option>`).join('')}</select></label>`}<div class="sh">Mission sites</div>`;
   const ms=S.missions.filter(x=>x.sys===V.sys&&x.pl===V.pl);o+=ms.map(mrow).join('')||'<p class="hint">No sites yet. Use Mark mission site, then click the surface. Drag the globe to rotate.</p>';
-  if(m&&m.sys===V.sys&&m.pl===V.pl)o+=`<div class="sh">Site details</div><label class="f">Title<input data-f="title" value="${E(m.title)}"></label><label class="f">Status<select data-f="status">${Object.keys(ST).map(k=>`<option ${k===m.status?'selected':''}>${k}</option>`).join('')}</select></label>${p.lm?`<label class="f">Landmass<select data-f="land"><option value="">—</option>${p.lm.map(k=>`<option ${k===m.land?'selected':''}>${E(k)}</option>`).join('')}</select></label>`:''}<label class="f">Date<input data-f="date" value="${E(m.date)}"></label><label class="f">Employer<input data-f="employer" value="${E(m.employer)}"></label><label class="f">Threat<input data-f="threat" value="${E(m.threat)}"></label><label class="f">Briefing<textarea data-f="briefing">${E(m.briefing)}</textarea></label><div class="row"><button class="csbtn" data-a="ops">Open in Operations</button><button class="csbtn" data-a="del">Remove from map</button></div><p class="hint">Lat ${deg(m.lat)}° · Lon ${deg(m.lon)}° (on the schematic globe)</p>`}
- $('#at-sd').innerHTML=o}
+  if(m&&m.sys===V.sys&&m.pl===V.pl)o+=`<div class="sh">Site details</div><label class="f">Title<input data-f="title" value="${E(m.title)}"></label><label class="f">Status<select data-f="status">${Object.keys(ST).map(k=>`<option ${k===m.status?'selected':''}>${k}</option>`).join('')}</select></label>${p.lm?`<label class="f">Landmass<select data-f="land"><option value="">—</option>${p.lm.map(k=>`<option ${k===m.land?'selected':''}>${E(k)}</option>`).join('')}</select></label>`:''}<label class="f">Date<input data-f="date" value="${E(m.date)}"></label><label class="f">Employer<input data-f="employer" value="${E(m.employer)}"></label><label class="f">Threat<input data-f="threat" value="${E(m.threat)}"></label><label class="f">Briefing<textarea data-f="briefing">${E(m.briefing)}</textarea></label><div class="row"><button class="csbtn" data-a="ops">Open in Operations</button>${(typeof ATRO!=='function'||!ATRO())?`<button class="csbtn${V.assign===m.id?' on':''}" data-a="move">${V.assign===m.id?'Tap the new spot…':'Move site'}</button><button class="csbtn" data-a="del">Remove from map</button>`:''}</div><p class="hint">Lat ${deg(m.lat)}° · Lon ${deg(m.lon)}° (on the schematic globe)</p>`}
+ $('#at-sd').innerHTML=o;if(!(typeof ATRO!=='function'||!ATRO()))$('#at-sd').querySelectorAll('[data-f]').forEach(x=>{x.disabled=true})}
 
 function enter(n){V.sys=n;V.sel=null;go('sys',true)}
-function enterP(n){V.pl=n;V.mid=null;V.rot=0;go('pl',true)}
-function zoom(f,e){if(V.l!=='sec')return;let px=.5,py=.5;if(e){const r=M.getBoundingClientRect();px=(e.clientX-r.left)/r.width;py=(e.clientY-r.top)/r.height}const w=Math.min(VB0.w*1.05,Math.max(20,vb.w*f)),wx=vb.x+px*vb.w,wy=vb.y+py*vb.h;vb.w=w;vb.h=w*.75;vb.x=wx-px*vb.w;vb.y=wy-py*vb.h;draw()}
+function enterP(n){V.pl=n;V.mid=null;V.rot=0;V.pz=1;go('pl',true)}
+function zoom(f,e){if(V.l==='pl'){let sx,sy;if(e){const r=M.getBoundingClientRect();sx=(e.clientX-r.left)/r.width*800;sy=(e.clientY-r.top)/r.height*600}else{const m=curM(),q=m&&m.sys===V.sys&&m.pl===V.pl&&proj(m.lat,m.lon);if(q&&q.z>0&&q.x>0&&q.x<800&&q.y>0&&q.y<600){sx=q.x;sy=q.y}}plZoom(1/f,sx,sy);return}if(V.l!=='sec')return;let px=.5,py=.5;if(e){const r=M.getBoundingClientRect();px=(e.clientX-r.left)/r.width;py=(e.clientY-r.top)/r.height}const w=Math.min(VB0.w*1.05,Math.max(20,vb.w*f)),wx=vb.x+px*vb.w,wy=vb.y+py*vb.h;vb.w=w;vb.h=w*.75;vb.x=wx-px*vb.w;vb.y=wy-py*vb.h;draw()}
 const qn=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 let QR=[],QI=0;
 function qFind(q){q=qn(q.trim());if(!q)return[];const a=[],b=[];SYS.forEach(s=>{const n=qn(s.n);if(n.startsWith(q))a.push(s);else if(n.includes(q))b.push(s)});a.sort((x,y)=>x.n.length-y.n.length);return a.concat(b).slice(0,8)}
@@ -3142,16 +3175,20 @@ function qShow(){const inp=$('#at-q'),box=$('#at-qr');if(!inp||!box)return;const
 function qGo(n){const s=sysBy(n);if(!s)return;const inp=$('#at-q'),box=$('#at-qr');if(inp)inp.value='';if(box)box.hidden=true;V.hf=null;V.sel=s.n;const w=60;vb.w=w;vb.h=w*.75;vb.x=s.sx-w/2;vb.y=s.sy-vb.h/2;if(V.l==='sec')draw();else go('sec',true);side();M.scrollIntoView({behavior:'smooth',block:'nearest'})}
 let dr=null,lt={n:null,t:0},BOUND=false,RUN=false;
 function bindAll(){
-M.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y,mv:0,rot:V.rot};M.setPointerCapture(e.pointerId)});
-M.addEventListener('pointermove',e=>{if(dr){const dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.mv=Math.max(dr.mv,Math.hypot(dx,dy));if(dr.mv>4){if(V.l==='sec'){const k=vb.w/M.clientWidth;vb.x=dr.vx-dx*k;vb.y=dr.vy-dy*k;M.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);clearTimeout(dr.rt);dr.rt=setTimeout(draw,160)}else if(V.l==='pl')V.rot=dr.rot+dx*.008}}
- if(V.l==='pl'){const u=unp(e);$('#at-hud').textContent=u?`LAT ${deg(u.la)}°  LON ${deg(u.lo)}°`:''}});
+M.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y,mv:0,rot:V.rot,py:PY()};M.setPointerCapture(e.pointerId)});
+{const PT=new Map();let pin=null;const two=()=>{const[a,b]=[...PT.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+ M.addEventListener('pointerdown',e=>{PT.set(e.pointerId,{x:e.clientX,y:e.clientY});if(PT.size===2&&(V.l==='pl'||V.l==='sec')){if(dr)clearTimeout(dr.rt);dr=null;pin=two()}});
+ M.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pin&&PT.size===2){const t=two();zoom(pin.d/t.d,{clientX:t.x,clientY:t.y});pin=t}});
+ const lift=e=>{PT.delete(e.pointerId);if(PT.size<2)pin=null};M.addEventListener('pointerup',lift);M.addEventListener('pointercancel',lift)}
+M.addEventListener('pointermove',e=>{if(dr){const dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.mv=Math.max(dr.mv,Math.hypot(dx,dy));if(dr.mv>4){if(V.l==='sec'){const k=vb.w/M.clientWidth;vb.x=dr.vx-dx*k;vb.y=dr.vy-dy*k;M.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);clearTimeout(dr.rt);dr.rt=setTimeout(draw,160)}else if(V.l==='pl'){V.rot=dr.rot+dx*.008/PZ();if(PZ()>1)V.py=Math.max(100,Math.min(480,dr.py-dy*(800/M.clientWidth)/PZ()))}}}
+ if(V.l==='pl'){const u=unp(e);$('#at-hud').textContent=(u?`LAT ${deg(u.la)}°  LON ${deg(u.lo)}°`:'')+(PZ()>1?`  ZOOM ×${PZ().toFixed(1)}`:'')}});
 M.addEventListener('pointercancel',()=>{if(dr){clearTimeout(dr.rt);dr=null;if(V.l==='sec')draw()}});M.addEventListener('pointerup',e=>{const tap=dr&&dr.mv<=4,mv=dr&&!tap;if(dr)clearTimeout(dr.rt);dr=null;if(!tap){if(mv&&V.l==='sec')draw();return}const el=document.elementFromPoint(e.clientX,e.clientY),now=Date.now();
  if(V.l==='sec'){const g=el&&el.closest('[data-s]'),n=g&&g.dataset.s;if(n&&lt.n===n&&now-lt.t<400){enter(n);return}lt={n,t:now};V.sel=n||null;draw();side()}
  else if(V.l==='sys'){const g=el&&el.closest('[data-p]'),n=g&&g.dataset.p,p=plOf(V.sys).find(x=>x.n===n);if(!p||!p.doc){V.sel=null;M.innerHTML=sysSvg();sysTick();side();return}V.sel=n;enterP(n)}
  else{const u=unp(e);if(!u)return;const hit=S.missions.find(m=>m.sys===V.sys&&m.pl===V.pl&&(q=>q.z>0&&Math.hypot(q.x-u.x,q.y-u.y)<14)(proj(m.lat,m.lon)));
   if(hit){V.mid=hit.id;V.add=false;M.classList.remove('add');side()}
   else if(V.add&&!ATRO()){let m=V.assign&&S.missions.find(x=>x.id===V.assign);if(m){Object.assign(m,{sys:V.sys,pl:V.pl,land:m.land||'',lat:u.la,lon:u.lo});if(!m.location)m.location=V.sys+' › '+V.pl;V.assign=null}else{m=newMission(null);Object.assign(m,{sys:V.sys,pl:V.pl,title:'New mission site',land:'',lat:u.la,lon:u.lo,location:V.sys+' › '+V.pl});S.missions.push(m)}V.mid=m.id;V.add=false;M.classList.remove('add');save();side()}}});
-M.addEventListener('wheel',e=>{if(V.l!=='sec')return;e.preventDefault();zoom(e.deltaY<0?.8:1.25,e)},{passive:false});
+M.addEventListener('wheel',e=>{if(V.l!=='sec'&&V.l!=='pl')return;e.preventDefault();zoom(e.deltaY<0?.8:1.25,e)},{passive:false});
 ROOT.addEventListener('input',e=>{if(e.target.id==='at-q')qShow()});
 ROOT.addEventListener('change',e=>{if(e.target.id==='at-phs')setPh(+e.target.value)});
 ROOT.addEventListener('keydown',e=>{if(e.target.id!=='at-q')return;e.stopPropagation();const box=$('#at-qr');if(e.key==='Enter'){e.preventDefault();if(QR[QI])qGo(QR[QI].n)}else if(e.key==='Escape'){box.hidden=true}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!QR.length)return;QI=(QI+(e.key==='ArrowDown'?1:-1)+QR.length)%QR.length;[...box.querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('on',i===QI))}});
@@ -3168,7 +3205,7 @@ ROOT.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-ente
  else if(d.ko){V.ko=!V.ko;side()}
  else if(d.hf){e.preventDefault();V.hf=V.hf===d.hf?null:d.hf;if(V.l==='sec')draw();side()}
  else if(d.pr){V.sel=d.pr;M.innerHTML=sysSvg();sysTick();side()}
- else if(d.m){const m=S.missions.find(x=>x.id===d.m);if(!m)return;V.mid=m.id;if(V.l==='pl'&&V.sys===m.sys&&V.pl===m.pl)V.rot=-m.lon;else{V.sys=m.sys;V.pl=m.pl;V.rot=-m.lon;go('pl',true)}side()}
+ else if(d.m){const m=S.missions.find(x=>x.id===d.m);if(!m)return;V.mid=m.id;if(V.l==='pl'&&V.sys===m.sys&&V.pl===m.pl){V.rot=-m.lon;V.py=290-190*Math.sin(m.lat||0)}else{V.sys=m.sys;V.pl=m.pl;V.rot=-m.lon;V.pz=1;go('pl',true)}side()}
  else if(d.poi){e.preventDefault();poiToggle(d.poi,!isPoi(d.poi))}
  else if(d.poirm){e.preventDefault();e.stopPropagation();poiToggle(d.poirm,false)}
  else if(d.a==='fit'){Object.assign(vb,fitBox());if(V.l==='sec')draw();else go('sec',true)}
@@ -3177,14 +3214,16 @@ ROOT.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-ente
  else if(d.a==='cancelassign'){e.preventDefault();V.assign=null;V.add=false;M.classList.remove('add');side()}
  else if(d.a==='add'){if(ATRO())return;if(V.add)V.assign=null;V.add=!V.add;M.classList.toggle('add',V.add);side()}
  else if(d.a==='spin'){V.spin=!V.spin;side()}
- else if(d.a==='del'){if(ATRO())return;const m=curM();if(m)['sys','pl','lat','lon','land'].forEach(k=>delete m[k]);V.mid=null;save();draw();side()}
+ else if(d.a==='pzr'){V.pz=1;V.py=290;side()}
+ else if(d.a==='move'){if(!(typeof ATRO!=='function'||!ATRO()))return;const m=curM();if(!m)return;if(V.assign===m.id){V.assign=null;V.add=false;M.classList.remove('add')}else{V.assign=m.id;V.add=true;M.classList.add('add')}side()}
+  else if(d.a==='del'){if(ATRO())return;const m=curM();if(m)['sys','pl','lat','lon','land'].forEach(k=>delete m[k]);V.mid=null;save();draw();side()}
  else if(d.a==='ops'){const m=curM();if(m){S.tab='missions';S.msel=m.id;save();render()}}
  });
 ROOT.addEventListener('change',e=>{if(e.target.dataset.assign&&!ATRO()){V.assign=e.target.value||null;V.add=!!V.assign;M.classList.toggle('add',V.add);side()}});
 ROOT.addEventListener('input',e=>{if(ATRO())return;if(e.target.id==='at-date'){const dv=e.target.value.trim();if(dv!==''&&!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(dv))return;CDset(dv);if(V.follow){applyFollow();redrawAll()}return}const m=curM(),f=e.target.dataset.f;if(m&&f){m[f]=e.target.value;save();if(f==='status')side()}});
 }
-let last=0;function loop(ts){if(!RUN)return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(!RM){if(V.l==='sys'){V.t+=dt;sysTick()}else if(V.l==='pl'){V.t+=dt;if(V.spin&&!dr)V.rot+=dt*.12}}if(V.l==='pl')plTick();requestAnimationFrame(loop)}
-const FOCUS=id=>{const m=(S.missions||[]).find(x=>x.id===id);if(!m||!m.sys)return;{const p=phaseFor(m.date);if(p!=null){V.ph=p;V.follow=false;V.held=true}}V.mid=id;V.sys=m.sys;V.pl=m.pl;V.l='pl';V.rot=-(m.lon||0);S.tab='atlas';save();render()};
+let last=0;function loop(ts){if(!RUN)return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(!RM){if(V.l==='sys'){V.t+=dt;sysTick()}else if(V.l==='pl'){V.t+=dt;if(V.spin&&!dr)V.rot+=dt*.12/PZ()}}if(V.l==='pl')plTick();requestAnimationFrame(loop)}
+const FOCUS=id=>{const m=(S.missions||[]).find(x=>x.id===id);if(!m||!m.sys)return;{const p=phaseFor(m.date);if(p!=null){V.ph=p;V.follow=false;V.held=true}}V.mid=id;V.sys=m.sys;V.pl=m.pl;V.l='pl';V.rot=-(m.lon||0);V.pz=1;S.tab='atlas';save();render()};
 
 /* ===== mission location links ===== */
 const LOC=(()=>{let IX=null,MAXN=1;const CACHE=new Map();
@@ -3222,7 +3261,7 @@ const LOC=(()=>{let IX=null,MAXN=1;const CACHE=new Map();
   if(!out&&hits.pc.length){const h=hits.pc.slice().sort((a,b)=>b.n-a.n||a.i-b.i)[0];const c=near(h.c,c=>c.sys);out={sys:c.sys,pl:c.pl}}
   if(CACHE.size>300)CACHE.clear();CACHE.set(t,out);return out};
  return find})();
-const GOTO=(sys,pl,date,keep)=>{const q0=sysBy(sys);if(!q0)return;const m={sys,pl:(pl&&(PL[sys]||[]).some(p=>p.n===pl))?pl:null,date,lon:0};if(!keep)V.assign=null;{const p=phaseFor(m.date);if(p!=null){V.ph=p;V.follow=false;V.held=true}}V.mid=null;V.sys=m.sys;V.pl=m.pl;V.sel=m.pl;V.l=m.pl?'pl':'sys';if(q0.sx!=null&&typeof vb!=='undefined'){const w=60;vb.w=w;vb.h=w*.75;vb.x=q0.sx-w/2;vb.y=q0.sy-vb.h/2}V.rot=-(m.lon||0);S.tab='atlas';save();render()};
+const GOTO=(sys,pl,date,keep)=>{const q0=sysBy(sys);if(!q0)return;const m={sys,pl:(pl&&(PL[sys]||[]).some(p=>p.n===pl))?pl:null,date,lon:0};if(!keep)V.assign=null;{const p=phaseFor(m.date);if(p!=null){V.ph=p;V.follow=false;V.held=true}}V.mid=null;V.sys=m.sys;V.pl=m.pl;V.sel=m.pl;V.l=m.pl?'pl':'sys';if(q0.sx!=null&&typeof vb!=='undefined'){const w=60;vb.w=w;vb.h=w*.75;vb.x=q0.sx-w/2;vb.y=q0.sy-vb.h/2}V.rot=-(m.lon||0);V.pz=1;S.tab='atlas';save();render()};
 /* ===== end of mission location links ===== */
 return{mount(host){if(!ROOT){ROOT=document.createElement('div');ROOT.id='atlas-root';ROOT.innerHTML=AT_HTML;M=ROOT.querySelector('#at-m')}
  host.append(ROOT);ROOT.classList.toggle('ro',ATRO());if(!BOUND){bindAll();BOUND=true;CDseed();if(!V.held)V.follow=true}applyFollow();RUN=true;last=0;{const was=V.add;go(V.l);if(was&&V.l==='pl'&&!ATRO()){V.add=true;M.classList.add('add');side()}}requestAnimationFrame(loop)},stop(){RUN=false},focus:FOCUS,phaseLabel,find:LOC,goto:GOTO,assign(id){V.assign=id}};
