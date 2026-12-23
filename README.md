@@ -26,3 +26,11 @@ between Clan-held systems and the Inner Sphere on the star atlas (it uses Delaun
 again: it replaces its own earlier changes and leaves everything else alone.
 
 Star and planet survey values derive from the MegaMek/MekHQ planetary-systems data (CC BY-NC-SA 4.0) and Sarna.net. BattleTech is a trademark of The Topps Company, Inc. This is an unofficial fan project, if you want to repay me for this project help get others into our game.
+
+## Data sources
+
+- Star and planet data: [MegaMek Data](https://github.com/MegaMek/mm-data) (C) The MegaMek Team, licensed CC BY-NC-SA 4.0, merged with [Sarna.net](https://www.sarna.net/) (BattleTechWiki, CC BY-NC-SA). Where the two disagree, Sarna is used. Planets neither source describes are generated from real exoplanet survey rates and are not canon.
+- System positions follow the Sarna Unified Cartography Kit (SUCKit).
+- Because that data is CC BY-NC-SA, the star and planet data in this project is shared under the same licence, non-commercially.
+
+MechWarrior, BattleMech, 'Mech and AeroTech are registered trademarks of The Topps Company, Inc. This is an unofficial fan tool, not endorsed by Catalyst Game Labs, Topps or Microsoft.

@@ -126,3 +126,7 @@ Field Tools starts in a compact layout. The **Compact tools: on/off** button swi
 
 ## Planet surfaces
 Every planet in the Star Atlas has a generated surface built from its survey data (continents, seas, ice caps, craters, lava, gas-giant bands). Each world is different and looks the same on every device; there are no image files. One tap on a surveyed planet in a system opens its orbit view.
+
+## Data sources
+
+Star and planet data comes from [MegaMek Data](https://github.com/MegaMek/mm-data) (CC BY-NC-SA 4.0) merged with [Sarna.net](https://www.sarna.net/). Where the two disagree, Sarna is used. Planets neither source describes are generated from real exoplanet survey rates and are not canon.

@@ -161,6 +161,14 @@ function seats() {
   };
 }
 const pushSeats = () => broadcast('seats', seats());
+// A change that involves a hidden system goes to players as an empty patch, and they reload their masked copy.
+function patchOut(ops, by, sec) {
+  clients.forEach(c => {
+    const gm = c.role === 'gm';
+    send(c, 'patch', { rev: DB.rev, ops: gm || !sec ? ops : [], by: gm || !sec ? by : '' });
+    if (sec) { const me = who(c.token); if (me) send(c, 'secret', { systems: secView(DB, me), sync: !gm }); }
+  });
+}
 
 // ---------- table chat ----------
 // Channels: 'table' (everyone) and 'w:p_<name>' (a private thread between one player and the GM).
@@ -287,6 +295,50 @@ function inAct(DB, me, b) {
   throw inFail(400, 'Unknown intel action.');
 }
 // ---------- end of intel ----------
+let SECRETS = []; // star atlas systems hidden from players until the GM reveals them
+try { SECRETS = JSON.parse(fs.readFileSync(path.join(__dirname, 'secret-systems.json'), 'utf8')); } catch (e) { console.error('secret-systems.json is missing or damaged, so the hidden star systems are left off the atlas:', e.message); }
+// ---------- secret systems ----------
+// Star atlas systems the players must not find yet. The page does not contain them: the GM is sent the lot,
+// a player only the ones the GM has revealed (company.atlasShow). Until then a mission set there reaches
+// players without its place, and with the name blanked out of its text.
+const secShown = DB => { const l = DB.state && DB.state.company && DB.state.company.atlasShow; return Array.isArray(l) ? l : []; };
+const secHidden = DB => { const on = secShown(DB); return SECRETS.filter(x => !on.includes(x.s.n)); };
+const secView = (DB, me) => { const on = secShown(DB); return SECRETS.filter(x => me.role === 'gm' || on.includes(x.s.n)).map(x => ({ s: x.s, p: x.p })); };
+function secRx(DB, flags) {
+  const n = secHidden(DB).flatMap(x => x.a).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+'));
+  return n.length ? new RegExp('(?:' + n.join('|') + ')(?:\\s+[IVX]+\\b)?', flags || 'i') : null;
+}
+const secHit = (rx, v) => !!rx && rx.test(JSON.stringify(v) || '');
+function secMask(rx, v) {
+  if (typeof v === 'string') return v.replace(new RegExp(rx.source, 'gi'), '[classified]');
+  if (Array.isArray(v)) return v.map(x => secMask(rx, x));
+  if (isObj(v)) { const o = {}; Object.keys(v).forEach(k => { o[k] = secMask(rx, v[k]); }); return o; }
+  return v;
+}
+function secMission(rx, m) {
+  if (!secHit(rx, m)) return m;
+  const at = typeof m.sys === 'string' && rx.test(m.sys), o = secMask(rx, m); o.id = m.id;
+  if (at) { ['sys', 'pl', 'lat', 'lon', 'land', 'pv'].forEach(k => delete o[k]); o.location = 'Classified'; }
+  return o;
+}
+function secState(DB, me) {
+  const rx = me.role === 'gm' ? null : secRx(DB); if (!rx) return DB.state;
+  const st = Object.assign({}, DB.state);
+  st.missions = (st.missions || []).map(m => secMission(rx, m));
+  if (secHit(rx, st.company)) { const c = Object.assign({}, st.company); if (Array.isArray(c.poi)) c.poi = c.poi.filter(p => !secHit(rx, p)); st.company = secMask(rx, c); }
+  // Only a pilot's pay log: a player edits their own name and history, and masked text would be saved back over it.
+  if (secHit(rx, (st.pilots || []).map(p => p.log))) st.pilots = st.pilots.map(p => secHit(rx, p.log) ? Object.assign({}, p, { log: secMask(rx, p.log) }) : p);
+  return st;
+}
+// Missions that name a hidden system right now. Taken before and after a change, to know when a player's copy must be masked again.
+const secIds = DB => { const rx = secRx(DB); return new Set(rx ? (DB.state.missions || []).filter(m => secHit(rx, m)).map(m => m.id) : []); };
+function secTouch(DB, ops, before) {
+  if (ops.some(op => op.t === 'cset' && op.f === 'atlasShow')) return true;
+  const rx = secRx(DB); if (!rx) return false;
+  const now = secIds(DB);
+  return ops.some(op => (!(op.t === 'pset' && op.f !== 'log') && op.t !== 'kills' && secHit(rx, op)) || ((op.t === 'mset' || op.t === 'mdel') && (before.has(op.id) || now.has(op.id))));
+}
+// ---------- end of secret systems ----------
 inNormalize(DB);
 function inPush() {
   clients.forEach(c => {
@@ -477,6 +529,7 @@ function applyOp(op) {
       if (typeof op.f !== 'string' || BAD_KEYS.has(op.f)) return false;
       if (op.f === 'rules' && op.v !== 'core' && op.v !== 'tw') return false; // rules edition: 2026 Core or Total Warfare
       if (op.f === 'campDate' && !(op.v === '' || (typeof op.v === 'string' && /^\d{4}(-\d{2}(-\d{2})?)?$/.test(op.v)))) return false; // campaign date that drives the star atlas phase
+      if (op.f === 'atlasShow' && !(Array.isArray(op.v) && op.v.length <= 40 && op.v.every(n => isStr(n, 80)))) return false; // secret systems the GM has revealed
       if (op.f === 'poi' && !(Array.isArray(op.v) && op.v.length <= 40 && op.v.every(p => isObj(p) && isStr(p.s, 80) && p.s.length > 0))) return false; // atlas points of interest, GM only
       if ('v' in op) S.company[op.f] = op.v; else delete S.company[op.f];
       return true;
@@ -502,14 +555,15 @@ function json(res, code, obj) {
   res.end(s);
 }
 const fullState = me => {
-  const o = { sidejobs: sjView(me), intel: inView(DB, me), rev: DB.rev, state: DB.state, meta: DB.meta, you: me, seats: seats(), rolls: ROLLS, chat: DB.chat.filter(m => chatVisible(me, m)) };
+  const o = { sidejobs: sjView(me), intel: inView(DB, me), secret: secView(DB, me), rev: DB.rev, state: secState(DB, me), meta: DB.meta, you: me, seats: seats(), rolls: ROLLS, chat: DB.chat.filter(m => chatVisible(me, m)) };
   if (me.role === 'gm') { o.gmRolls = GMROLLS; o.gmPilots = DB.gm.pilots; } // players never receive these
   return o;
 };
 
 // ---------- server ----------
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x');
+  let url; // a malformed address gets an error page; unhandled, it would stop the server for everyone
+  try { url = new URL(req.url, 'http://x'); } catch (e) { res.writeHead(400); return res.end('Bad request'); }
   const token = req.headers['x-token'] || url.searchParams.get('token') || '';
   try {
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
@@ -584,8 +638,9 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req);
       const ops = Array.isArray(b.ops) ? b.ops : [];
       const ok = [];
+      const secB = secIds(DB);
       for (const op of ops) if (allowed(me, op) && applyOp(op)) ok.push(op);
-      if (ok.length) { DB.rev++; persist(); broadcast('patch', { rev: DB.rev, ops: ok, by: String(b.cid || '') }); }
+      if (ok.length) { DB.rev++; persist(); patchOut(ok, String(b.cid || ''), secTouch(DB, ok, secB)); }
       return json(res, 200, { rev: DB.rev, resync: ok.length < ops.length });
     }
 

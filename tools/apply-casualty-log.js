@@ -35,6 +35,21 @@ function setMia(p,on){`);
 }
 // version log: rebuilt every run so new entries can be added here
 const LOG = [
+  ['2026.12.22', [
+    'Star Atlas checked against the text of every article: climates, continents, rings and recharge stations corrected, and the ten Lyran border worlds the Falcons hit first are shown as Federated Commonwealth in early 3050.',
+    'Moons are places now: open any named moon from its planet, by its row or by tapping it in orbit, then pin mission sites and markers on it. Its planet hangs in the sky and leads back.',
+    'Planets with seven moons no longer freeze the planet view, and four gas giants that were charted as solid worlds are fixed.',
+    'Star and planet data checked twice against canon and corrected: worlds, orbits, moons, capitals, populations, jump point travel times, recharge times and stations.',
+    'Systems with no survey on record now follow real star surveys: lone planets, single gas giants, packed rocky systems, and far fewer Terra-like worlds.',
+    'Missions saved before the correction still open on the right planet.',
+    'Every system checked against its article: orbital stations, star clusters, nebulae and lone stars are no longer shown as planets, and worlds that are moons are drawn beside their planet.',
+    'Lost worlds restored, colonies wrongly shown as gas giants fixed, and map names and positions brought up to 3050. Older chart names still work in search.',
+    'On a table, secret and lost systems stay hidden from players until the GM reveals them on the system card. They are no longer part of the page, and a mission set there shows players no place until then.',
+    'Moon counts, HPG classes for 3050 and small populations corrected; placeholder continent names removed.',
+    'Worlds go by the name they had in 3050, crowded worlds are liveable, and twelve more multiple-star systems are drawn, including Rigil Kentarus with its three suns.',
+    'Star Atlas: the mission log folds into one line per operation; open an operation to see its missions.',
+    'Multiple-star systems (Mizar, Algol, Alkaid, Cor Caroli, Sirius, Dubhe and more): every star listed on the system card and drawn in the system view.',
+    'Melville drawn as an island instead of claiming a huge area of empty space.']],
   ['2026.12.21b', [
     'Planet zoom: − / + buttons, mouse wheel or two-finger pinch. Close-together sites spread apart.',
     'Missing in action: "missing since" date, and the mission they went missing on.',
