@@ -20,7 +20,7 @@ const DATA = {
   'Dubhe': ['Binary', [['F0V', 'Dubhe A', 0], ['K0III', 'Dubhe B', 23]], 'The K0III star circles the F0V primary at 23 AU once every 44 years. Seven worlds.'],
   'Sirius': ['Binary', [['A1V', 'Sirius A', 0], ['white dwarf', 'Sirius B', 10]], 'The white dwarf Sirius B swings in to about 10 AU of the primary every 50 years; the last close pass was in 2993.'],
   'Thuban': ['Binary', [['A0', 'Thuban A', 0], ['A0', 'Thuban B', 0]], 'Per the novel Operation Excalibur: two blue-white A0 stars 32 million km apart, circling each other every 51 days, with harsh radiation even at the jump point. The system infobox lists class K.'],
-  'Weisau': ['Binary', [['F5V', 'Orpheus', 0], ['F7V', 'Eurydice', 0]], 'A close pair, Orpheus and Eurydice, with nine planets and an asteroid field. From an apocryphal source.'],
+  'Weisau': ['Binary', [['F5V', 'Orpheus', 0], ['F7V', 'Eurydice', 0]], 'A close pair, Orpheus and Eurydice, with nine planets and an asteroid field.'],
   'De Berry': ['Binary', [['G', 'De Berry A', 0], ['unknown', 'Companion', 0]], 'Listed as a binary system; only the G-class star is described.'],
   'Ptolemy': ['Binary', [['A1V', 'Ptolemy A', 0], ['white dwarf', 'Ptolemy B', 'near']], 'The planets circle Ptolemy A. The white dwarf Ptolemy B follows a stretched 50-year orbit, and every 150 years it passes about 3.5 AU from the gas giant Champollion and its moon Rosetta.'],
   'Aer': ['Binary', [['G2V', 'Finnalon A', 0], ['G3V', 'Finnalon B', 'far']], 'Two yellow stars, Finnalon A and Finnalon B. Under quarantine since the system was abandoned.'],

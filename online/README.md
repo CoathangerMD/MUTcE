@@ -51,6 +51,11 @@ Stop the LAN table so its file is up to date, then from your `lan` folder run (o
 This moves everything: pilots, missions, seats, chat, Local Postings and the GM's private pilots. It replaces whatever the
 online table held. Everyone reloads the page afterwards. (`curl` comes with Windows 10 and 11, Mac and Linux.)
 
+## Mission audio
+Recordings work as at the LAN table: the GM loads them, players play them at any time. One can be up to 25 MB, all together
+up to 1 GB. They are not part of `/__export` or the rolling backups; **Archive records** in the page makes a file that
+holds them (up to 150 MB of sound), and **Restore records** puts them back.
+
 ## Backups
 The table keeps its own rolling backups, as the LAN table does. To keep a copy yourself, download the whole campaign:
 

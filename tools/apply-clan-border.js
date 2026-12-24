@@ -14,7 +14,7 @@ return module.exports})();
 // Inner Sphere system are neighbours, the border runs along the edge between their cells (the line
 // halfway between them), so the pieces join into one continuous frontier.
 const CB=(()=>{let T=null,CC=null,NB=null,IN=null;const cache={},MAXD=60,CELL=22;
- const base=f=>{if(!f||f==='AB'||f==='UN'||!FAC[f])return 0;return /^Clan/.test(FAC[f][0])?2:1};
+ const base=f=>{if(!f||f==='AB'||f==='UN'||f==='IND'||!FAC[f])return 0;return /^Clan/.test(FAC[f][0])?2:1};
  const nx=e=>e%3===2?e-2:e+1;
  function build(){const p=new Float64Array(SYS.length*2);SYS.forEach((s,i)=>{p[2*i]=s.sx;p[2*i+1]=s.sy});T=new Delaunator(p);
   const t=T.triangles,h=T.halfedges,n=t.length/3;CC=new Float64Array(n*2);
@@ -24,10 +24,10 @@ const CB=(()=>{let T=null,CC=null,NB=null,IN=null;const cache={},MAXD=60,CELL=22
   NB=SYS.map(()=>[]);IN=new Int32Array(SYS.length).fill(-1);
   for(let e=0;e<t.length;e++){const a=t[e],b=t[nx(e)];if(IN[b]===-1||h[e]===-1)IN[b]=e;if(h[e]<e){const A=SYS[a],B=SYS[b];if(Math.hypot(A.sx-B.sx,A.sy-B.sy)<=MAXD){NB[a].push(b);NB[b].push(a)}}}}
  // Which side each world is on in an era: 2 Clan space, 1 Inner Sphere, 0 neither. Unclaimed worlds
- // (abandoned or unreported) next to Clan space are absorbed into it; the rest stay outside.
+ // (abandoned, unreported or independent) next to Clan space are absorbed into it; the rest stay outside.
  function zone(ph){const z=new Int8Array(SYS.length);SYS.forEach((s,i)=>{z[i]=base(TRUEO(s,ph))});
-  for(let pass=0;pass<2;pass++){const add=[];SYS.forEach((s,i)=>{if(z[i]||base(TRUEO(s,ph)))return;const f=TRUEO(s,ph);if(f!=='UN'&&f!=='AB')return;let c=0,hs=0;NB[i].forEach(j=>{if(z[j]===2)c++;else if(z[j]===1)hs++});if((c>=2&&c>=hs)||(c>=1&&!hs))add.push(i)});if(!add.length)break;add.forEach(i=>z[i]=2)}
-  SYS.forEach((s,i)=>{if(!z[i]&&TRUEO(s,ph)==='UN')z[i]=1});return z}
+  for(let pass=0;pass<2;pass++){const add=[];SYS.forEach((s,i)=>{if(z[i]||base(TRUEO(s,ph)))return;const f=TRUEO(s,ph);if(f!=='UN'&&f!=='AB'&&f!=='IND')return;let c=0,hs=0;NB[i].forEach(j=>{if(z[j]===2)c++;else if(z[j]===1)hs++});if((c>=2&&c>=hs)||(c>=1&&!hs))add.push(i)});if(!add.length)break;add.forEach(i=>z[i]=2)}
+  SYS.forEach((s,i)=>{if(!z[i]&&/^(UN|IND)$/.test(TRUEO(s,ph)))z[i]=1});return z}
  function calc(ph){if(cache[ph])return cache[ph];if(!T)build();const t=T.triangles,h=T.halfedges,z=zone(ph),segs=[],cells=[];
   for(let e=0;e<t.length;e++){const o=h[e];if(o<e)continue;const ai=t[e],bi=t[nx(e)],sa=z[ai],sb=z[bi];
    if(!sa||!sb||sa===sb)continue;const A=SYS[ai],Bs=SYS[bi],d=Math.hypot(Bs.sx-A.sx,Bs.sy-A.sy);if(d>MAXD)continue;

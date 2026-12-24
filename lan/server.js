@@ -24,6 +24,25 @@ const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype', 'id']);
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v, max) => typeof v === 'string' && v.length <= max;
 const optStr = (v, max) => v === undefined || isStr(v, max);
+// Nothing the page sends is nested deeper than a few levels. Thousands of levels stop JSON.stringify, and with it every save.
+const MAX_DEPTH = 40;
+function tooDeep(t) {
+  let d = 0, q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charCodeAt(i);
+    if (q) { if (c === 92) i++; else if (c === 34) q = false; }
+    else if (c === 34) q = true;
+    else if (c === 91 || c === 123) { if (++d > MAX_DEPTH) return true; }
+    else if (c === 93 || c === 125) d--;
+  }
+  return false;
+}
+// Seat names: no invisible letters, and nothing that reads as "GM".
+const cleanName = v => typeof v !== 'string' ? '' : Array.from(v.normalize('NFKC').replace(/[\p{C}\p{Zl}\p{Zp}\u034f\u115f\u1160\u2800\u3164\ufe00-\ufe0f]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, 24).join('').trim();
+const readsAsGm = n => n.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').replace(/[\u0262\u050d\u13c0\uab90]/g, 'g').replace(/[\u1d0d\u043c\u03bc\u13b7\uab87]/g, 'm') === 'gm';
+// Most text a player can store in one field (about 50,000 words). The whole campaign has to fit in the server's memory.
+const PLAYER_MAX = 300000;
+const smallEnough = v => { try { return v === undefined || JSON.stringify(v).length <= PLAYER_MAX; } catch (e) { return false; } };
 // Limits only guard against absurd values; the page itself puts no length limit on text, so these are
 // generous (the 12 MB request limit is the real ceiling).
 const T = 2e6;
@@ -45,6 +64,35 @@ const FIELD_OK = {
 };
 const fieldOk = (f, v) => !Object.prototype.hasOwnProperty.call(FIELD_OK, f) || FIELD_OK[f](v);
 const pilotOk = p => isObj(p) && isStr(p.id, 64) && Object.keys(p).every(k => !BAD_KEYS.has(k) || k === 'id') && Object.keys(p).every(k => fieldOk(k, p[k]));
+// ---------- mission audio ----------
+// A mission holds only a description of each recording (b: briefing, d: debrief). The sound is stored apart from the campaign.
+const AUDIO_MAX = 25 * 1024 * 1024;            // one recording
+const AUDIO_KEEP = 14 * 24 * 3600 * 1000;      // a recording no mission uses any more is kept this long, for a restored backup
+const AUDIO_DIR = path.join(DATA_DIR, 'audio');
+const audioId = v => typeof v === 'string' && /^[a-z0-9]{8,32}$/.test(v);
+const audioRef = v => isObj(v) && audioId(v.id) && Object.keys(v).every(k => ['id', 'n', 'd', 's', 't', 'w'].includes(k)) && optStr(v.n, 200) && optStr(v.t, 40) && optStr(v.w, 600)
+  && [v.d, v.s].every(x => x === undefined || (typeof x === 'number' && isFinite(x) && x >= 0 && x < 1e9));
+const audioOk = v => isObj(v) && Object.keys(v).every(k => (k === 'b' || k === 'd') && audioRef(v[k]));
+// What kind of sound file it is, from its first bytes. Anything else is refused, so the table never serves other content.
+function audioKind(u) {
+  const s = (i, t) => [...t].every((c, j) => u[i + j] === c.charCodeAt(0));
+  if (s(0, 'ID3') || (u[0] === 255 && (u[1] & 0xe6) === 0xe2)) return 'audio/mpeg';
+  if (s(4, 'ftyp')) return 'audio/mp4';
+  if (s(0, 'OggS')) return 'audio/ogg';
+  if (s(0, 'RIFF') && s(8, 'WAVE')) return 'audio/wav';
+  if (s(0, 'fLaC')) return 'audio/flac';
+  if (u[0] === 255 && (u[1] & 0xf6) === 0xf0) return 'audio/aac';
+  if (u[0] === 0x1a && u[1] === 0x45 && u[2] === 0xdf && u[3] === 0xa3) return 'audio/webm';
+  return '';
+}
+const audioIds = DB => { const o = new Set(); (DB.state.missions || []).forEach(m => { if (isObj(m) && isObj(m.audio)) ['b', 'd'].forEach(k => { if (isObj(m.audio[k]) && audioId(m.audio[k].id)) o.add(m.audio[k].id); }); }); return o; };
+// "bytes=100-199", "bytes=100-" or "bytes=-100". null: send it all. false: not possible.
+function audioRange(h, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(h || ''); if (!m || (!m[1] && !m[2])) return null;
+  const a = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2])), b = m[1] && m[2] ? Math.min(size - 1, Number(m[2])) : size - 1;
+  return a <= b && a < size ? [a, b] : false;
+}
+// ---------- end of mission audio ----------
 // ---------- campaign missions ----------
 const MISSION_STATUS = ['planned', 'active', 'success', 'partial', 'failure', 'aborted'];
 const numOrBlank = v => v === '' || (typeof v === 'number' && isFinite(v) && Math.abs(v) < 1e15);
@@ -57,7 +105,7 @@ const MISSION_OK = {
   seq: v => typeof v === 'number' && isFinite(v) && v >= 0 && v < 1e9,
   objectives: v => Array.isArray(v) && v.length <= 200 && v.every(o => isObj(o) && optStr(o.text, 20000) && (o.done === undefined || typeof o.done === 'boolean')),
   pilots: v => strArr(v, 500), creditedTo: v => strArr(v, 500),
-  kind: v => v === 'operation', opId: v => isStr(v, 64),
+  kind: v => v === 'operation', opId: v => isStr(v, 64), audio: audioOk,
   // Star atlas mission site: system and planet names, a landing note, and a latitude/longitude pin.
   sys: v => isStr(v, 500), pl: v => isStr(v, 500), land: v => isStr(v, 5000),
   lat: v => typeof v === 'number' && isFinite(v) && Math.abs(v) <= 10, lon: v => typeof v === 'number' && isFinite(v) && Math.abs(v) <= 10
@@ -92,24 +140,22 @@ let DB = {
 };
 try {
   const r = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-  if (r && r.state && Array.isArray(r.state.pilots)) DB = Object.assign(DB, r);
+  if (!r || !r.state || !Array.isArray(r.state.pilots)) throw new Error('it is not a campaign');
+  DB = Object.assign(DB, r);
   console.log('Loaded campaign from ' + DB_FILE + ' (' + DB.state.pilots.length + ' pilots)');
 } catch (e) {
   if (fs.existsSync(DB_FILE)) {
     // The file exists but could not be read. Keep it safe instead of overwriting it.
     const keep = DB_FILE.replace('.json', '.unreadable-' + Date.now() + '.json');
     try { fs.copyFileSync(DB_FILE, keep); } catch (e2) { }
-    console.log('WARNING: ' + DB_FILE + ' could not be read (' + e.message + ').\n         A copy was kept as ' + keep + '. Starting a new campaign.');
+    console.log('WARNING: ' + DB_FILE + ' could not be read (' + e.message + ').\n         A copy was kept as ' + keep + '.');
+    // The newest backup that can be read is better than an empty table.
+    let old = []; try { old = fs.readdirSync(BACKUP_DIR).filter(f => /^campaign-.*\.json$/.test(f)).sort().reverse(); } catch (e2) { }
+    const from = old.find(f => { try { const r = JSON.parse(fs.readFileSync(path.join(BACKUP_DIR, f), 'utf8')); if (!r || !r.state || !Array.isArray(r.state.pilots)) return false; DB = Object.assign(DB, r); return true; } catch (e2) { return false; } });
+    console.log(from ? '         Using the newest backup instead: ' + from : '         No backup could be read either. Starting a new campaign.');
   } else console.log('Starting a new campaign.');
 }
 if (process.env.GM_PIN) DB.gmPin = String(process.env.GM_PIN);
-if (!isObj(DB.state.company)) DB.state.company = {};
-DB.state.pilots = DB.state.pilots.filter(p => isObj(p) && typeof p.id === 'string');
-if (!Array.isArray(DB.state.missions)) DB.state.missions = [];
-DB.state.missions = DB.state.missions.filter(m => isObj(m) && typeof m.id === 'string' && m.id);
-{ const n = repairMissions(DB.state.missions); if (n) console.log('Repaired ' + n + ' badly shaped mission field(s) in the saved campaign.'); }
-{ const n = repairPilots(DB.state.pilots); if (n) console.log('Repaired ' + n + ' badly shaped pilot field(s) in the saved campaign.'); }
-if (!Array.isArray(DB.state.kills)) DB.state.kills = [];
 
 // ---------- GM pilots (GM seat only) ----------
 // Kept OUTSIDE DB.state on purpose: DB.state is sent to every player, DB.gm never is.
@@ -117,11 +163,11 @@ const clampN = n => Math.max(0, Math.min(12, Math.round(Number(n) || 0)));
 const cleanGmPilots = v => !Array.isArray(v) ? null : v.slice(0, 60)
   .filter(p => isObj(p) && isStr(p.id, 60) && p.id)
   .map(p => ({ id: p.id, name: isStr(p.name, 200) ? p.name : 'GM pilot', gunnery: clampN(p.gunnery), piloting: clampN(p.piloting), gm: true }));
-if (!isObj(DB.gm)) DB.gm = {};
-DB.gm.pilots = cleanGmPilots(DB.gm.pilots) || [];
 
-let saveTimer = null, dirtyForBackup = false;
-function persist() {
+let saveTimer = null, dirtyForBackup = false, badSave = false;
+// Tells the GM when the campaign cannot be stored (a full disk, say), and again when it can.
+function saveBad(on) { if (badSave === on) return; badSave = on; broadcastGm('savebad', { on }); }
+function persist(wait) {
   dirtyForBackup = true;
   if (saveTimer) return;
   saveTimer = setTimeout(() => {
@@ -129,9 +175,9 @@ function persist() {
     try {
       const tmp = DB_FILE + '.tmp';
       fs.writeFileSync(tmp, JSON.stringify(DB));
-      fs.renameSync(tmp, DB_FILE);
-    } catch (e) { console.error('Save failed:', e.message); }
-  }, 400);
+      fs.renameSync(tmp, DB_FILE); saveBad(false);
+    } catch (e) { console.error('Save failed, trying again in 5 seconds:', e.message); saveBad(true); persist(5000); }
+  }, wait || 400);
 }
 function backup() {
   if (!dirtyForBackup) return;
@@ -142,6 +188,7 @@ function backup() {
     fs.writeFileSync(path.join(BACKUP_DIR, name), JSON.stringify(DB));
     const files = fs.readdirSync(BACKUP_DIR).filter(f => f.endsWith('.json')).sort();
     files.slice(0, Math.max(0, files.length - 30)).forEach(f => fs.unlinkSync(path.join(BACKUP_DIR, f)));
+    audioSweep();
   } catch (e) { console.error('Backup failed:', e.message); }
 }
 setInterval(backup, 10 * 60 * 1000).unref();
@@ -174,8 +221,6 @@ function patchOut(ops, by, sec) {
 // Channels: 'table' (everyone) and 'w:p_<name>' (a private thread between one player and the GM).
 // Players can only read the table and their own thread; the GM sees every thread.
 const CHAT_TEXT = 1000;
-if (!Array.isArray(DB.chat)) DB.chat = [];
-DB.chat = DB.chat.filter(m => isObj(m) && isStr(m.id, 40) && isStr(m.ch, 80) && isStr(m.name, 200) && isStr(m.text, CHAT_TEXT) && typeof m.t === 'number').slice(-2500);
 const chatVisible = (me, m) => m.ch === 'table' || me.role === 'gm' || m.ch === 'w:' + pkey(me.name);
 function trimChat() { // newest 500 table lines and newest 200 per private thread
   const cnt = {}, keep = [];
@@ -197,8 +242,8 @@ const sjHelp = skill => { const b = Math.max(0, SJ_RULES.base - skill); return D
 const sjSkill = (p, kind) => { const v = p && p[kind]; return v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v); }; // bonus = base - skill; 11+ clean, 8-10 complication, 7 or less goes wrong; GM total limited to +/-cap
 const SJ_TIERS = ['bad', 'mixed', 'clean'];
 const SJ_TEXT = { title: 120, goal: 2000, plan: 4000, risk: 1000, bail: 1000 };
-if (!isObj(DB.sidejobs)) DB.sidejobs = {};
-{
+function sjNormalize(DB) {
+  if (!isObj(DB.sidejobs)) DB.sidejobs = {};
   const sj = DB.sidejobs;
   if (!Array.isArray(sj.jobs)) sj.jobs = [];
   sj.jobs = sj.jobs.filter(j => isObj(j) && isStr(j.id, 40) && isStr(j.by, 80) && isStr(j.status, 20));
@@ -217,6 +262,13 @@ const sjUsed = key => DB.sidejobs.jobs.filter(j => (j.by === key || sjIn(j, key)
 // Places used on a posting. A declined or withdrawn job gives its place back. places 0 = no limit.
 const sjTakers = id => DB.sidejobs.jobs.filter(j => j.post && j.post.id === id && j.status !== 'declined');
 const sjLeft = p => p.places ? Math.max(0, p.places - (p.gone || 0) - sjTakers(p.id).length) : null;
+// Hidden system names in what the GM wrote: postings, questions, reports and the name of a posted job.
+function sjMask(rx, out) {
+  if (!rx) return out;
+  out.posts = secMask(rx, out.posts);
+  out.jobs.forEach(v => { ['post', 'question', 'report'].forEach(k => { if (v[k] !== undefined) v[k] = secMask(rx, v[k]); }); if (v.post) v.title = secMask(rx, v.title); });
+  return out;
+}
 function sjView(me) {
   const sj = DB.sidejobs, out = { week: sj.week, open: sj.open, limit: sj.limit, help: sj.help, show: sj.show, rules: SJ_RULES, jobs: [], posts: [] };
   if (me.role === 'gm') { out.jobs = sj.jobs; out.posts = sj.posts.map(p => Object.assign({}, p, { left: sjLeft(p), takers: sjTakers(p.id).map(j => ({ name: j.byName, secret: j.secret })) })); return out; }
@@ -240,7 +292,7 @@ function sjView(me) {
     if (j.status === 'published') { v.tier = j.tier; v.report = j.report; }
     out.jobs.push(v);
   });
-  return out;
+  return sjMask(secRx(DB), out);
 }
 function sjPush() {
   clients.forEach(c => {
@@ -268,7 +320,10 @@ function inNormalize(DB) {
 }
 function inView(DB, me) {
   const I = DB.intel, gm = me.role === 'gm';
-  return { reports: I.reports.filter(r => gm || r.shared === true), markers: I.markers.filter(m => gm || m.shared === true) };
+  if (gm) return { reports: I.reports, markers: I.markers };
+  // A shared contact on a hidden system stays back until the GM reveals that system; shared reports have its name blanked.
+  const rx = secRx(DB), out = { reports: I.reports.filter(r => r.shared === true), markers: I.markers.filter(m => m.shared === true && !(rx && rx.test(m.sys + ' ' + m.pl))) };
+  return rx ? secMask(rx, out) : out;
 }
 function inClean(kind, x) {
   if (kind === 'report') return { id: x.id, title: inStr(x.title, 160), date: inDate(x.date) ? x.date : '', src: inStr(x.src, 160), loc: inStr(x.loc, 160), body: inStr(x.body, 20000), shared: x.shared === true };
@@ -321,13 +376,18 @@ function secMission(rx, m) {
   if (at) { ['sys', 'pl', 'lat', 'lon', 'land', 'pv'].forEach(k => delete o[k]); o.location = 'Classified'; }
   return o;
 }
+const secField = k => k !== 'id' && k !== 'pic' && !PLAYER_FIELDS.has(k); // pilot fields written by the GM or the tracker
 function secState(DB, me) {
   const rx = me.role === 'gm' ? null : secRx(DB); if (!rx) return DB.state;
   const st = Object.assign({}, DB.state);
   st.missions = (st.missions || []).map(m => secMission(rx, m));
   if (secHit(rx, st.company)) { const c = Object.assign({}, st.company); if (Array.isArray(c.poi)) c.poi = c.poi.filter(p => !secHit(rx, p)); st.company = secMask(rx, c); }
-  // Only a pilot's pay log: a player edits their own name and history, and masked text would be saved back over it.
-  if (secHit(rx, (st.pilots || []).map(p => p.log))) st.pilots = st.pilots.map(p => secHit(rx, p.log) ? Object.assign({}, p, { log: secMask(rx, p.log) }) : p);
+  if (secHit(rx, st.kills)) st.kills = secMask(rx, st.kills);
+  // Not the fields a player edits themselves: masked text would be saved back over them.
+  st.pilots = (st.pilots || []).map(p => {
+    const bad = Object.keys(p).filter(k => secField(k) && secHit(rx, p[k])); if (!bad.length) return p;
+    const o = Object.assign({}, p); bad.forEach(k => { o[k] = secMask(rx, p[k]); }); return o;
+  });
   return st;
 }
 // Missions that name a hidden system right now. Taken before and after a change, to know when a player's copy must be masked again.
@@ -336,10 +396,35 @@ function secTouch(DB, ops, before) {
   if (ops.some(op => op.t === 'cset' && op.f === 'atlasShow')) return true;
   const rx = secRx(DB); if (!rx) return false;
   const now = secIds(DB);
-  return ops.some(op => (!(op.t === 'pset' && op.f !== 'log') && op.t !== 'kills' && secHit(rx, op)) || ((op.t === 'mset' || op.t === 'mdel') && (before.has(op.id) || now.has(op.id))));
+  return ops.some(op => (!(op.t === 'pset' && !secField(op.f)) && secHit(rx, op)) || ((op.t === 'mset' || op.t === 'mdel') && (before.has(op.id) || now.has(op.id))));
 }
 // ---------- end of secret systems ----------
-inNormalize(DB);
+// Puts a loaded or imported campaign into the shape everything else expects, whatever was in the file.
+function tidyDB(DB) {
+  if (!Number.isFinite(DB.rev)) DB.rev = 0;
+  if (!isObj(DB.meta)) DB.meta = {};
+  if (!isStr(DB.meta.sector, 20)) DB.meta.sector = String(1 + rnd(36)).padStart(2, '0');
+  if (!isStr(DB.meta.file, 20)) DB.meta.file = String(rnd(1000000)).padStart(6, '0');
+  if (!isStr(DB.gmPin, 200) || !DB.gmPin) DB.gmPin = String(1000 + rnd(9000));
+  if (!isStr(DB.gmToken, 200) || DB.gmToken.length < 16) DB.gmToken = hex(16);
+  if (!isObj(DB.players)) DB.players = {};
+  Object.keys(DB.players).forEach(k => { const p = DB.players[k]; if (!isObj(p) || !isStr(p.name, 200) || !isStr(p.token, 200) || !p.token) delete DB.players[k]; });
+  if (!isObj(DB.state)) DB.state = {};
+  const S = DB.state;
+  if (!isObj(S.company)) S.company = {};
+  const ids = new Set(), once = x => isObj(x) && typeof x.id === 'string' && !!x.id && !ids.has(x.id) && !!ids.add(x.id);
+  S.pilots = (Array.isArray(S.pilots) ? S.pilots : []).filter(once); ids.clear();
+  S.missions = (Array.isArray(S.missions) ? S.missions : []).filter(once);
+  const fixed = [repairMissions(S.missions), repairPilots(S.pilots)];
+  S.kills = (Array.isArray(S.kills) ? S.kills : []).filter(isObj);
+  if (!isObj(DB.gm)) DB.gm = {};
+  DB.gm.pilots = cleanGmPilots(DB.gm.pilots) || [];
+  DB.chat = (Array.isArray(DB.chat) ? DB.chat : []).filter(m => isObj(m) && isStr(m.id, 40) && isStr(m.ch, 80) && isStr(m.name, 200) && isStr(m.text, CHAT_TEXT) && typeof m.t === 'number').slice(-2500);
+  sjNormalize(DB);
+  inNormalize(DB);
+  return fixed;
+}
+{ const n = tidyDB(DB); if (n[0]) console.log('Repaired ' + n[0] + ' badly shaped mission field(s) in the saved campaign.'); if (n[1]) console.log('Repaired ' + n[1] + ' badly shaped pilot field(s) in the saved campaign.'); }
 function inPush() {
   clients.forEach(c => {
     const me = who(c.token); if (!me) return;
@@ -482,7 +567,7 @@ const pinFail = ip => { const l = pinList(ip); l.push(Date.now()); pinFails.set(
 // ---------- applying changes ----------
 function allowed(me, op) {
   if (me.role === 'gm') return true;
-  return op.t === 'pset' && op.id === me.pilotId && PLAYER_FIELDS.has(op.f);
+  return isObj(op) && op.t === 'pset' && op.id === me.pilotId && PLAYER_FIELDS.has(op.f) && smallEnough(op.v);
 }
 function applyOp(op) {
   const S = DB.state;
@@ -538,6 +623,51 @@ function applyOp(op) {
   return false;
 }
 
+// ---------- mission audio: one file for the sound and one small one that says what it is ----------
+const audioInfo = id => { try { const r = JSON.parse(fs.readFileSync(path.join(AUDIO_DIR, id + '.json'), 'utf8')); return isObj(r) && isStr(r.t, 40) && Number.isInteger(r.s) ? r : null; } catch (e) { return null; } };
+const audioNote = (id, r) => fs.writeFileSync(path.join(AUDIO_DIR, id + '.json'), JSON.stringify(r));
+// Recordings no mission uses are marked, and dropped two weeks later.
+function audioSweep() {
+  let l = []; try { l = fs.readdirSync(AUDIO_DIR); } catch (e) { return; }
+  const live = audioIds(DB), now = Date.now();
+  l.filter(f => /^[a-z0-9]{8,32}\.json$/.test(f)).forEach(f => {
+    const id = f.slice(0, -5), r = audioInfo(id); if (!r) return;
+    try {
+      if (live.has(id)) { if (r.gone) audioNote(id, { t: r.t, s: r.s }); }
+      else if (!r.gone) audioNote(id, { t: r.t, s: r.s, gone: now });
+      else if (now - r.gone > AUDIO_KEEP) [f, id + '.bin'].forEach(x => fs.rmSync(path.join(AUDIO_DIR, x), { force: true }));
+    } catch (e) { }
+  });
+}
+function audioSave(req, res, id) {
+  const no = (code, error) => { req.resume(); json(res, code, { error }); }, big = 'A recording can be at most ' + AUDIO_MAX / 1048576 + ' MB.';
+  if (!audioId(id)) return no(400, 'Bad recording number.');
+  if (Number(req.headers['content-length'] || 0) > AUDIO_MAX) return no(413, big);
+  const parts = []; let n = 0, over = false;
+  req.on('data', c => { n += c.length; if (n > AUDIO_MAX) { if (!over) { over = true; parts.length = 0; json(res, 413, { error: big }); setTimeout(() => req.destroy(), 300); } } else parts.push(c); });
+  req.on('error', () => { });
+  req.on('end', () => {
+    if (over) return;
+    const u = Buffer.concat(parts), t = n > 16 ? audioKind(u) : '', was = audioInfo(id);
+    if (!t) return json(res, 415, { error: 'That is not a sound file. Use MP3, M4A, WAV or OGG.' });
+    if (was) return was.s === n ? json(res, 200, { ok: true, t }) : json(res, 409, { error: 'That recording number is taken.' });
+    const f = path.join(AUDIO_DIR, id + '.bin');
+    try { fs.mkdirSync(AUDIO_DIR, { recursive: true }); fs.writeFileSync(f + '.tmp', u); fs.renameSync(f + '.tmp', f); audioNote(id, { t, s: n, gone: Date.now() }); }
+    catch (e) { try { fs.rmSync(f + '.tmp', { force: true }); } catch (x) { } console.error('Audio not saved: ' + e.message); return json(res, 507, { error: 'The table could not store the recording. Its disk may be full.' }); }
+    json(res, 200, { ok: true, t }); audioSweep();
+  });
+}
+function audioSend(req, res, me, id) {
+  const r = audioId(id) && (me.role === 'gm' || audioIds(DB).has(id)) ? audioInfo(id) : null, f = r && path.join(AUDIO_DIR, id + '.bin');
+  let size = -1; try { if (f) size = fs.statSync(f).size; } catch (e) { }
+  if (size < 1) return json(res, 404, { error: 'No such recording.' });
+  const g = audioRange(req.headers.range, size), H = { 'Content-Type': r.t, 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=31536000, immutable' };
+  if (g === false) { res.writeHead(416, { 'Content-Range': 'bytes */' + size }); return res.end(); }
+  const [a, b] = g || [0, size - 1]; H['Content-Length'] = b - a + 1; if (g) H['Content-Range'] = 'bytes ' + a + '-' + b + '/' + size;
+  res.writeHead(g ? 206 : 200, H);
+  const st = fs.createReadStream(f, { start: a, end: b }); st.on('error', () => res.destroy()); res.on('close', () => st.destroy()); st.pipe(res);
+}
+
 // ---------- http helpers ----------
 function body(req) {
   return new Promise((resolve, reject) => {
@@ -545,7 +675,7 @@ function body(req) {
     if (!/^application\/json/i.test(req.headers['content-type'] || '')) { req.resume(); return reject(new Error('Send JSON.')); }
     let n = 0; const chunks = [];
     req.on('data', c => { n += c.length; if (n > MAX_BODY) { reject(new Error('too large')); req.destroy(); } else chunks.push(c); });
-    req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch (e) { reject(e); } });
+    req.on('end', () => { try { const t = Buffer.concat(chunks).toString('utf8') || '{}'; if (tooDeep(t)) throw new Error('That data is nested too deeply.'); const b = JSON.parse(t); if (!isObj(b)) throw new Error('Send a JSON object.'); resolve(b); } catch (e) { reject(e); } });
     req.on('error', reject);
   });
 }
@@ -594,11 +724,11 @@ const server = http.createServer(async (req, res) => {
         const r = { token: DB.gmToken, role: 'gm', name: 'GM', pilotId: null };
         setTimeout(pushSeats, 0); return json(res, 200, r);
       }
-      const name = String(b.name || '').trim().slice(0, 24);
+      const name = cleanName(b.name);
       if (!name) return json(res, 400, { error: 'Enter a name.' });
-      if (name.toLowerCase() === 'gm') return json(res, 400, { error: 'That name is reserved. Pick another.' });
+      if (readsAsGm(name)) return json(res, 400, { error: 'That name is reserved. Pick another.' });
       const key = pkey(name);
-      let pl = DB.players[key];
+      let pl = DB.players[key] || DB.players[pkey(String(b.name).trim().slice(0, 24))]; // the second form finds seats made before names were cleaned
       if (!pl) {
         if (Object.keys(DB.players).length >= MAX_PLAYERS) return json(res, 409, { error: 'The table is full (' + MAX_PLAYERS + ' players). Ask the GM to free a seat.' });
         let pilotId = null;
@@ -628,6 +758,7 @@ const server = http.createServer(async (req, res) => {
       clients.add(c);
       { const v = sjView(me); c.sjLast = JSON.stringify(v); send(c, 'sidejobs', v); } // catches up after a dropped link
       { const v = inView(DB, me); c.inLast = JSON.stringify(v); send(c, 'intel', v); }
+      if (c.role === 'gm') send(c, 'savebad', { on: badSave });
       const hb = setInterval(() => { try { res.write(': hb\n\n'); } catch (e) { } }, 20000);
       req.on('close', () => { clearInterval(hb); clients.delete(c); setTimeout(pushSeats, 0); });
       setTimeout(pushSeats, 0);
@@ -640,7 +771,7 @@ const server = http.createServer(async (req, res) => {
       const ok = [];
       const secB = secIds(DB);
       for (const op of ops) if (allowed(me, op) && applyOp(op)) ok.push(op);
-      if (ok.length) { DB.rev++; persist(); patchOut(ok, String(b.cid || ''), secTouch(DB, ok, secB)); }
+      if (ok.length) { DB.rev++; persist(); const sec = secTouch(DB, ok, secB); patchOut(ok, String(b.cid || ''), sec); if (sec) { inPush(); sjPush(); } }
       return json(res, 200, { rev: DB.rev, resync: ok.length < ops.length });
     }
 
@@ -687,6 +818,12 @@ const server = http.createServer(async (req, res) => {
       broadcast('roll', r);
       return json(res, 200, { ok: true });
     }
+
+    if (req.method === 'POST' && url.pathname === '/api/audio') {
+      if (me.role !== 'gm') { req.resume(); return json(res, 403, { error: 'Only the GM can load audio.' }); }
+      return audioSave(req, res, url.searchParams.get('id') || '');
+    }
+    if (req.method === 'GET' && url.pathname.startsWith('/api/audio/')) return audioSend(req, res, me, url.pathname.slice(11));
 
     if (req.method === 'GET' && url.pathname === '/api/pregen') {
       if (me.role !== 'gm') return json(res, 403, { error: 'Only the GM can do that.' });

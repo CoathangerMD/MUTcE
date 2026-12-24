@@ -9,6 +9,8 @@ Download `index.html` and open it in a browser. Data stays in your browser. Noth
 
 It includes a preview of **Local Postings**, switched off to start: tick "Show the Local Postings tab" in Operations. As GM you post jobs, then switch "Acting as" to any pilot to file or join jobs, and back to GM to roll and rule.
 
+Each mission can hold a recording for its briefing and one for its debrief. They are kept in your browser, not in the page, so use **Archive records** to back them up or to move them to another device.
+
 ## LAN table (one GM and up to eight players)
 Download **`mutce-lan.zip`** (or the `lan/` folder), unzip it, and run `start.bat` on Windows or `start.sh` on Mac and Linux. You need [Node.js](https://nodejs.org) 16 or newer. Everyone on the same network opens the address it prints. Full instructions are in `lan/README.md`.
 
@@ -24,12 +26,14 @@ Local Postings): `node tools/apply-standalone.js lan path/to/index.html`. `tools
 surfaces to any page, and `tools/apply-atlas-links.js` makes mission locations open the star atlas. `tools/apply-clan-border.js` draws the red border
 between Clan-held systems and the Inner Sphere on the star atlas (it uses Delaunator, ISC licence, in `tools/`). Each is safe to run
 again: it replaces its own earlier changes and leaves everything else alone.
+`tools/apply-oldnames.js` and `tools/apply-tough.js` (renamed systems, damaged saves, dropped links) go on last; take them out with `--undo`
+before running another atlas tool on the same page.
 
 Star and planet survey values derive from the MegaMek/MekHQ planetary-systems data (CC BY-NC-SA 4.0) and Sarna.net. BattleTech is a trademark of The Topps Company, Inc. This is an unofficial fan project, if you want to repay me for this project help get others into our game.
 
 ## Data sources
 
-- Star and planet data: [MegaMek Data](https://github.com/MegaMek/mm-data) (C) The MegaMek Team, licensed CC BY-NC-SA 4.0, merged with [Sarna.net](https://www.sarna.net/) (BattleTechWiki, CC BY-NC-SA). Where the two disagree, Sarna is used. Planets neither source describes are generated from real exoplanet survey rates and are not canon.
+- Star and planet data: [MegaMek Data](https://github.com/MegaMek/mm-data) (C) The MegaMek Team, licensed CC BY-NC-SA 4.0, merged with [Sarna.net](https://www.sarna.net/) (BattleTechWiki, CC BY-NC-SA). Where the two disagree, Sarna is used. A few worlds that neither source gives numbers for are generated and are not canon. Nebula outlines follow the maps on Sarna.net.
 - System positions follow the Sarna Unified Cartography Kit (SUCKit).
 - Because that data is CC BY-NC-SA, the star and planet data in this project is shared under the same licence, non-commercially.
 

@@ -57,6 +57,13 @@ target and so on) stay personal to each device.
 - If someone is typing, a remote change waits until they pause so it does not disturb them.
 - If the link drops, the bar shows LINK LOST and the page reconnects on its own; the host
   machine has to stay on and the server running during play.
+- If the link drops while someone is typing, their text is kept in their browser, even if they reload, and is
+  sent when the link is back. It is left out if somebody changed the same field in the meantime.
+- If the campaign cannot be saved (a full disk, for example), the GM sees a red bar, and the server keeps trying.
+- If `campaign.json` is damaged, the server keeps a copy of it and starts from the newest backup it can read.
+- A player can store up to about 300,000 characters in one field. Seat names cannot look like "GM".
+- Names of hidden star systems are blanked everywhere players look: missions, kill records, postings, reports and
+  shared intel. Chat and dice text are sent as typed, and so are names players give their own pilots.
 - The ROLLS history is kept in memory only and clears when the server restarts.
 - The old single-user `localStorage` data is not used here. To bring an existing campaign across,
   use **Archive records** in the old page, then **Restore records** as GM in this one.
@@ -68,6 +75,15 @@ Each mission records: operation name, status (planned, in progress, success, par
 - **Credit mission to deployed pilots** adds 1 to each deployed pilot's mission count (the figure the lethality rating on their sheet uses). It can be done once per mission and undone with **Undo credit**, so it cannot double-count. Removing a credited mission takes the credit back.
 - Recording a payout does not change any wallet. Pay out through the Combat Ledger as before.
 - Records purge also erases missions. Restoring a file that has no missions (such as one saved before the Missions tab existed) leaves the mission log as it is.
+
+## Mission audio
+Every mission and operation has two places for a recording: one under the briefing and one under the debrief.
+
+- The GM presses **+ Load briefing audio** (or drops a file on the box). MP3 plays on every device; M4A, WAV, OGG and FLAC work in most browsers. One recording can be up to 25 MB, which is about 25 minutes of MP3.
+- Players see a play button as soon as the file is up and can play it at any time, also long after the mission. The wave can be tapped to jump to a place. The recording goes on while you look at other tabs, with a strip at the foot of the page to stop it.
+- The files are in `data/audio`. To move or copy the table, take the whole `data` folder. The timestamped backups in `data/backups` do not hold the sound.
+- **Archive records** in the page makes one file with the campaign and its recordings (up to 150 MB of sound).
+- A recording no mission uses any more is deleted after two weeks.
 
 ## Taking the campaign back to the single-user page (GM)
 Click **Export to single-user** in the bar at the top. A file named `mutce-single-user-save-DATE.json` downloads.

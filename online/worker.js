@@ -6,6 +6,7 @@ import { makeTable } from './generated/table.js';
 import { FILES } from './generated/files.js';
 
 const enc = new TextEncoder();
+const AUDIO_ALL = 1024 * 1024 * 1024, AUDIO_PART = 1024 * 1024; // all recordings of the table together, and one stored row
 const PIECE = 900000; // characters per stored piece; storage values are limited to about 2 MB
 
 const page = (title, text, code) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
@@ -71,7 +72,62 @@ export class Table extends DurableObject {
     const log = { log: (...a) => { const s = a.join(' '); if (!/GM code|Players open|This machine|Type the whole/.test(s)) console.log(s); }, error: (...a) => console.error(...a) }; // never log the GM code
     const proc = { env: { GM_PIN: this.env.GM_PIN, DATA_DIR: 'data', PORT: '0' }, on() { }, exit() { } };
     const t = makeTable(n => mods[n], proc, { concat: a => ({ toString: () => a.join('') }) }, '', si, ci, log);
-    this.handlerDb = t.db;
+    this.handlerDb = t.db; this.audio = t.audio; this.sql = this.ctx.storage.sql;
+    if (this.audio) { // mission audio is binary and large, so it has tables of its own instead of the pretend disk
+      this.sql.exec('CREATE TABLE IF NOT EXISTS aum (id TEXT PRIMARY KEY, t TEXT NOT NULL, s INTEGER NOT NULL, gone INTEGER NOT NULL)');
+      this.sql.exec('CREATE TABLE IF NOT EXISTS au (id TEXT NOT NULL, i INTEGER NOT NULL, v BLOB NOT NULL, PRIMARY KEY (id, i))');
+    }
+  }
+
+  // ---------- mission audio: the checks are the LAN table's own, only the storing differs ----------
+  audioDrop(id) { this.sql.exec('DELETE FROM au WHERE id = ?', id); this.sql.exec('DELETE FROM aum WHERE id = ?', id); }
+  // Recordings no mission uses are marked, and dropped two weeks later, or sooner when their room is needed.
+  audioSweep(need) {
+    const live = this.audio.ids(), now = Date.now(), old = []; let sum = 0;
+    this.sql.exec('SELECT id, s, gone FROM aum').toArray().forEach(r => {
+      if (live.has(r.id)) { if (r.gone) this.sql.exec('UPDATE aum SET gone = 0 WHERE id = ?', r.id); sum += r.s; return; }
+      if (!r.gone) this.sql.exec('UPDATE aum SET gone = ? WHERE id = ?', now, r.id);
+      else if (now - r.gone > this.audio.keep) { this.audioDrop(r.id); return; }
+      sum += r.s; old.push([r.gone || now, r.id, r.s]);
+    });
+    old.sort((a, b) => a[0] - b[0]);
+    while (need && sum + need > AUDIO_ALL && old.length) { const o = old.shift(); this.audioDrop(o[1]); sum -= o[2]; }
+    return sum;
+  }
+  async audioFetch(request, url) {
+    const A = this.audio, no = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+    const me = A.who(request.headers.get('x-token') || url.searchParams.get('token') || ''); if (!me) return no(401, 'Not signed in.');
+    if (request.method === 'POST') {
+      if (me.role !== 'gm') return no(403, 'Only the GM can load audio.');
+      const id = url.searchParams.get('id') || '', big = 'A recording can be at most ' + A.max / 1048576 + ' MB.'; if (!A.id(id)) return no(400, 'Bad recording number.');
+      if (Number(request.headers.get('content-length') || 0) > A.max) return no(413, big);
+      const parts = []; let n = 0;
+      if (request.body) for (const rd = request.body.getReader(); ;) { const { done, value } = await rd.read(); if (done) break; n += value.length; if (n > A.max) { rd.cancel().catch(() => { }); return no(413, big); } parts.push(value); }
+      const u = new Uint8Array(n); let o = 0; parts.forEach(p => { u.set(p, o); o += p.length; }); parts.length = 0;
+      const t = n > 16 ? A.kind(u) : '', was = this.sql.exec('SELECT s FROM aum WHERE id = ?', id).toArray()[0], ok = () => new Response(JSON.stringify({ ok: true, t }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+      if (!t) return no(415, 'That is not a sound file. Use MP3, M4A, WAV or OGG.');
+      if (was) return was.s === n ? ok() : no(409, 'That recording number is taken.');
+      if (this.audioSweep(n) + n > AUDIO_ALL) return no(507, 'The table has no room for more audio (' + AUDIO_ALL / 1073741824 + ' GB). Remove a recording first.');
+      try {
+        this.ctx.storage.transactionSync(() => {
+          for (let i = 0; i * AUDIO_PART < n; i++) this.sql.exec('INSERT INTO au (id, i, v) VALUES (?, ?, ?)', id, i, u.slice(i * AUDIO_PART, (i + 1) * AUDIO_PART).buffer);
+          this.sql.exec('INSERT INTO aum (id, t, s, gone) VALUES (?, ?, ?, ?)', id, t, n, Date.now());
+        });
+      } catch (e) { console.error('Audio not saved: ' + e.message); return no(507, 'The table could not store the recording.'); }
+      return ok();
+    }
+    const id = url.pathname.slice(11), r = request.method === 'GET' && A.id(id) && (me.role === 'gm' || A.ids().has(id)) ? this.sql.exec('SELECT t, s FROM aum WHERE id = ?', id).toArray()[0] : null;
+    if (!r) return no(404, 'No such recording.');
+    const g = A.range(request.headers.get('range'), r.s), H = { 'Content-Type': r.t, 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=31536000, immutable' };
+    if (g === false) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + r.s } });
+    const [a, b] = g || [0, r.s - 1], sql = this.sql; let i = Math.floor(a / AUDIO_PART); if (g) H['Content-Range'] = 'bytes ' + a + '-' + b + '/' + r.s;
+    // one part at a time, so a long recording never sits in memory whole
+    const body = new ReadableStream({ pull(c) {
+      if (i * AUDIO_PART > b) return c.close();
+      const row = sql.exec('SELECT v FROM au WHERE id = ? AND i = ?', id, i).toArray()[0]; if (!row) return c.error(new Error('gone'));
+      const v = new Uint8Array(row.v), s = i * AUDIO_PART; c.enqueue(v.subarray(Math.max(0, a - s), Math.min(v.length, b - s + 1))); i++;
+    } });
+    return new Response(body.pipeThrough(new FixedLengthStream(b - a + 1)), { status: g ? 206 : 200, headers: H });
   }
 
   async fetch(request) {
@@ -89,6 +145,7 @@ export class Table extends DurableObject {
       return new Response('Campaign imported. Everyone reloads the page and signs in again.', { status: 200 });
     }
     if (this.frozen) return new Response('The table is restarting. Reload in a moment.', { status: 503, headers: { 'Retry-After': '2' } });
+    if (this.audio && (url.pathname === '/api/audio' || url.pathname.startsWith('/api/audio/'))) return this.audioFetch(request, url);
     const headers = {}; request.headers.forEach((v, k) => { headers[k] = v; });
     const text = request.method === 'GET' || request.method === 'HEAD' ? null : await request.text();
     return new Promise(resolve => {

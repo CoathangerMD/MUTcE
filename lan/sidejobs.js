@@ -242,7 +242,7 @@
   async function openPre() { delete ERR.pre; try { PRE = (await api('/api/pregen')).jobs; PREOPEN = true } catch (e) { ERR.pre = e.message || 'Could not load the ready-made jobs.' } redraw() }
   const preJob = x => ({ id: null, title: String(x.title || ''), kind: x.kind === 'piloting' ? 'piloting' : 'gunnery', brief: String(x.brief || ''), pay: String(x.pay || ''), notes: String(x.notes || ''), places: Number.isInteger(x.places) && x.places >= 0 && x.places <= 5 ? x.places : 1 });
   const onBoard = x => SJ.posts.some(p => p.title.toLowerCase() === String(x.title).toLowerCase());
-  function preEdit(x) { const go = () => { PD = preJob(x); PDOPEN = true; PREOPEN = false; delete ERR.post; render(); $('#sjpost').scrollIntoView({ block: 'start' }) }; if (PDOPEN && !PD.id && (PD.title || PD.brief)) sure('Replace the posting you have started?', 'Replace', go); else go() }
+  function preEdit(x) { const go = () => { PD = preJob(x); PDOPEN = true; PREOPEN = false; delete ERR.post; render(); { const q = $('#sjpost'); if (q) q.scrollIntoView({ block: 'start' }); } }; if (PDOPEN && !PD.id && (PD.title || PD.brief)) sure('Replace the posting you have started?', 'Replace', go); else go() }
   function preBox() {
     const L = PRE.filter(x => !PREKIND || preJob(x).kind === PREKIND), box = h('div', { class: 'sec cs', id: 'sjpre' }, h('h2', { textContent: 'Ready-made jobs' }));
     box.append(h('div', { class: 'sj-seg' }, ...[['', 'All'], ['gunnery', 'Combat'], ['piloting', 'Recon or quiet']].map(([k, t]) => h('button', { type: 'button', class: PREKIND === k ? 'on' : '', 'aria-pressed': String(PREKIND === k), textContent: t, on: { click: () => { PREKIND = k; redraw() } } }))),
@@ -256,7 +256,7 @@
   const gmPost = p => postCard(p, c => {
     const nt = notesEl(p.notes); if (nt) c.append(nt);
     if (p.takers.length) c.append(h('p', { class: 'hint', style: 'margin:8px 0 0', textContent: 'Taken by ' + p.takers.map(t => t.name + (t.secret ? ' (secret)' : '')).join(', ') }));
-    c.append(h('div', { class: 'sj-btns' }, btn('Change', () => { PD = { id: p.id, title: p.title, kind: p.kind, brief: p.brief, pay: p.pay, notes: p.notes || '', places: p.places }; PDOPEN = true; render(); $('#sjpost').scrollIntoView({ block: 'start' }) }),
+    c.append(h('div', { class: 'sj-btns' }, btn('Change', () => { PD = { id: p.id, title: p.title, kind: p.kind, brief: p.brief, pay: p.pay, notes: p.notes || '', places: p.places }; PDOPEN = true; render(); { const q = $('#sjpost'); if (q) q.scrollIntoView({ block: 'start' }); } }),
       btn('Take down', () => sure('Take \u201c' + p.title + '\u201d off the board? Jobs already taken carry on.', 'Take down', () => act('p' + p.id, { act: 'unpost', id: p.id }, () => { if (PD.id === p.id) { PD = BLANKP(); PDOPEN = false } })), 'danger'))) });
   function gmView() {
     const w = h('div', {}, head('LOCAL POSTINGS', 'DOWNTIME WEEK ' + SJ.week + '  \u00b7  ' + SJ.jobs.length + ' ON FILE  \u00b7  GM VIEW'));
