@@ -39,7 +39,10 @@ if (require.main === module) {
 function ATY(){try{const p=typeof PHV==='function'?PHV():PHASES[V.ph],m=/\\d{4}/.exec(p&&p.t||'');return m?+m[0]:3050}catch(e){return 3050}}
 function STNON(p){if(!p.yr)return true;const y=ATY();return p.yr.some(r=>y>=r[0]&&y<r[1])}
 function ATYR(L){if(!L)return undefined;const y=ATY();let v;L.forEach(r=>{if(r[0]<=y)v=r[1]});return v}
-const PNOTE=p=>(p.stn&&!STNON(p)?'Not standing in '+ATY()+'. ':'')+((p.nts?ATYR(p.nts):p.note)||'');
+// what the invasion did to a world stays off its card until the map on show, or an earlier one, has that world in Clan hands
+const INVN={Romulus:['JF',/The Clan invasion left[^]*?as a warning\\.\\s*/],Constance:['GB',/In April 3050 the defenders[^]*?Clan invaders\\.\\s*/],Idlewind:['CSJ',/\\s*In the Clan invasion, Smoke[^]*?street by street\\./]};
+function FELL(n,c){if(typeof V49==='function'&&V49())return false;const s=sysBy(n);if(!s||!s.o)return false;for(let i=0;i<=V.ph;i++)if(TRUEO(s,i)===c)return true;return false}
+const PNOTE=p=>{let t=(p.nts?ATYR(p.nts):p.note)||'';const L=INVN[p.n];if(t&&L&&!FELL(p.n,L[0]))t=t.replace(L[1],'').trim();return(p.stn&&!STNON(p)?'Not standing in '+ATY()+'. ':'')+t};
 const STNAT=p=>p.sat?(/^Asteroid s/.test(p.ty)?'shares the orbit of ':'in orbit of ')+p.sat.replace(/ \\(.*/,''):STNW[p.stn].toLowerCase();
 const RCN={Z:'Zenith',N:'Nadir'};
 // moons in words, and the short name a planet carries on the system map

@@ -71,7 +71,7 @@ const NET = s.includes('let flushT=null'), NEW2 = [
   'The page and the Star Atlas use far less power. The atlas used to get slower the longer it stayed open; it no longer does.',
   'Star Atlas: more than 300 names of small worlds, moons and places put right (endings that had been cut off, words run together).',
   'Star Atlas: the planets and moons of Sol are painted like every other world now, laid out by real maps. Asteroids and tiny moons are lumps instead of balls, and every system shows its worlds as small globes.',
-  'Star Atlas: every article and every world description was read next to its card. More than 1,000 worlds have a note on what it is like to be there, about 450 capitals show their continent, hundreds of wrong climates, populations and air readings are put right, and 15 stations are new.',
+  'Star Atlas: every article and every world description was read next to its card. More than 1,000 worlds have a note on what it is like to be there, about 450 capitals show their continent, hundreds of wrong climates, populations and air readings are put right, and 18 stations are new.',
   'Star Atlas: more than 200 moons of other systems are captured asteroids now, with shapes of their own and hardly any gravity. Around 20 more moons and a dozen planets had the wrong size or temperature.',
   'The names of dead pilots are a lighter red and easier to read.',
   ...(s.includes('function audioSlot(') ? ['A long recording no longer fills up the memory of a phone, and you can pick the debrief while the briefing is still loading.' + (NET ? ' If the link breaks, a recording goes on where it stopped.' : '')] : []),
@@ -83,7 +83,7 @@ const NET = s.includes('let flushT=null'), NEW2 = [
     'Many open tabs of the table no longer block each other.',
     'A player who comes back after an hour away gets the sign-in terminal again. Their own name takes them straight back to where they were.',
     'The sign-in terminal hums like an old screen. [S] at its foot switches the sound off on that device.'] : [])];
-const LOG = '<summary>Version log</summary><dl><dt>2026.12.24</dt><dd><ul>' + NEW2.map(x => '<li>' + x + '</li>').join('') + '</ul></dd><dt>2026.12.23</dt><dd><ul>' + NEWS.map(x => '<li>' + x + '</li>').join('') + '</ul></dd><dt>2026.12.22</dt>';
+const LOG = '<summary>Version log</summary><dl><dt>2026.12.25</dt><dd><ul><li>Star atlas: all the world notes were read again next to their sources. Thirteen cards were corrected or reworded.</li></ul></dd><dt>2026.12.24</dt><dd><ul>' + NEW2.map(x => '<li>' + x + '</li>').join('') + '</ul></dd><dt>2026.12.23</dt><dd><ul>' + NEWS.map(x => '<li>' + x + '</li>').join('') + '</ul></dd><dt>2026.12.22</dt>';
 // [original, replacement, fewest, most]
 const L = [
   [SAVE0, "let SAVED=null;try{SAVED=localStorage.getItem('mercTracker')}catch(e){}\nconst save=()=>{try{const t=JSON.stringify(S);localStorage.setItem('mercTracker',t);SAVED=t;saveWarn(false)}catch(e){saveWarn(true)}};" + SOLO + SHAPES, 0, 1],
