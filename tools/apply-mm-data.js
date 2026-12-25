@@ -36,7 +36,7 @@ const MMPL=${data},PLA={};
   if(li!=null&&(canon||li>0))o.li=LF[li];o.mo=mo||[];if(minor)o.minor=minor;if(ov.mn)o.mn=ov.mn;const lv=(lm||[]).filter(x=>x!=='None');if(lv.length)o.lm=lv;if(cap)o.cap=cap;if(ring)o.ring=1;
   if(pp)o.pp='About '+pop(pp);if(hpg&&hpg!=='X')o.hpg=hpg;
   ['g','at','tp','cap','pp','note','jp','dome'].forEach(x=>{if(ov[x])o[x]=ov[x]});if(o.tp)o.tp=o.tp.replace(/ (equatorial|at the equator)/,'').replace(/(^|[ (–])-(?=\\d)/g,'$1−');
-  if(ov.ty)o.ty=ov.ty;if(ov.mof)o.mof=ov.mof;if(ov.stn){o.stn=ov.stn;if(ov.sof)o.sat=ov.sof;if(ov.yr)o.yr=ov.yr;if(ov.nts)o.nts=ov.nts;o.pos=0;o.au=null;o.w=null;o.L='#9fb0ba';o.sz=9;delete o.at}
+  if(ov.ty)o.ty=ov.ty;if(ov.od)o.od=ov.od;if(ov.mof)o.mof=ov.mof;if(ov.stn){o.stn=ov.stn;if(ov.sof)o.sat=ov.sof;if(ov.yr)o.yr=ov.yr;if(ov.nts)o.nts=ov.nts;o.pos=0;o.au=null;o.w=null;o.L='#9fb0ba';o.sz=9;delete o.at}
   if(canon&&!ov.stn&&(pp||ov.pp||at===1))o.mark=(pp||ov.pp)?'Inhabited world':'Habitable world';
   if(canon)o.cw=1;if(ov.L)o.L=ov.L;if(ov.lost)o.lost=1;if(ov.inh)o.mark='Inhabited world';
   if(ov.ms)o.mb=ov.ms.map(r=>{const q=xp(sn,r);q.sat=o.n;if(q.mark)q.mark=q.mark.replace('world','moon');return q}); // named moons, each a place of its own
@@ -52,7 +52,7 @@ const MMPL=${data},PLA={};
   if(d.knt)Object.defineProperty(sy,'kn',{enumerable:true,configurable:true,get(){const y=typeof ATY==='function'?ATY():3050;let r='';d.knt.forEach(k=>{if(k[0]<=y)r=k[1]});return r}}); // what the card says changes with the year on the map
   const nw=d.p.map(a=>xp(sy.n,a));
   if(sy.n==='Sol'){ // Sol keeps its real maps, moons and orbits; the settled worlds take the canon survey values
-   nw.forEach(p=>{const q=old.find(x=>p.n.replace(/ \\(.*/,'')===x.n);if(!q||!['Terra','Mars','Venus'].includes(q.n))return;['g','at','tp','w','li','cap','pp','hpg','jp','lm'].forEach(k=>{if(p[k]!=null)q[k]=p[k]});if(q.n!=='Terra'){q.mark='Inhabited world';delete q.hab;delete q.cond;delete q.use}});PL[sy.n]=old.filter(q=>!q.stn).concat(nw.filter(p=>p.stn));return}
+   nw.forEach(p=>{const q=old.find(x=>p.n.replace(/ \\(.*/,'')===x.n);if(!q||!['Terra','Mars','Venus'].includes(q.n))return;['g','at','tp','w','li','cap','pp','hpg','jp','lm'].forEach(k=>{if(p[k]!=null)q[k]=p[k]});if(q.n==='Mars')q.ty='Arid terrestrial world';if(q.n!=='Terra'){q.mark='Inhabited world';delete q.hab;delete q.cond;delete q.use}});if(d.sx)old.forEach(q=>Object.assign(q,d.sx[q.n]||{}));PL[sy.n]=old.filter(q=>!q.stn).concat(nw.filter(p=>p.stn));return}
   // carry the lore notes and hedgehog defences over, and remember where the old planet names went
   const main=nw.find(p=>p.mark)||nw.find(p=>p.cw),num=n=>(/ ([IVX]+)\\)?$/.exec(n)||[])[1],al={};
   old.forEach(q=>{if(q.belt)return;let p=q.mark?(nw.find(p=>p.cw&&p.n===q.n)||nw.find(p=>p.cw&&num(p.n)&&num(p.n)===num(q.n))||main):nw.find(p=>p.n===q.n)||nw.find(p=>!p.belt&&!p.cw&&p.pos===q.pos)||nw.find(p=>!p.belt&&!p.cw)||main;if(!p)return;

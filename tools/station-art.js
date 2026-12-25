@@ -2,7 +2,7 @@
 // habitat with turning rings, a fortress, a research post, a way station, a hollowed rock, a string of posts or a laid-up fleet.
 // The same station always looks the same (seeded by its name). Drawn once when the view opens, then only moved and scaled.
 const STNK=p=>{const t=(p.ty+' '+(p.stn==='belt'&&!/habitat|research/i.test(p.ty)?'asteroid':'')).toLowerCase();
- return /mothball/.test(t)?'hulks':/^four|transfer stations|waystations/.test(t)?'chain':/asteroid|hollow/.test(t)?'rock':/yard|dock/.test(t)?'yard':/research|weather|hyperpulse|explorer|terraform/.test(t)?'lab':/factor|refiner|cargo works|mining/.test(t)&&!/habitat/.test(t)?'works':/battle|fleet|naval|prison|guard|defence|military/.test(t)?'fort':/recharge|way station|jump station|trade station|space station|mobile|modular|cyclops|transfer|orbital station|polar/.test(t)?'hub':'hab'};
+ return /mothball/.test(t)?'hulks':/^four|transfer stations|waystations/.test(t)?'chain':/asteroid|planetoid|hollow/.test(t)?'rock':/yard|dock/.test(t)?'yard':/research|weather|hyperpulse|explorer|terraform/.test(t)?'lab':/factor|refiner|cargo works|mining/.test(t)&&!/habitat/.test(t)?'works':/battle|fleet|naval|prison|guard|defence|military/.test(t)?'fort':/recharge|way station|jump station|trade station|space station|mobile|modular|cyclops|transfer|orbital station|polar/.test(t)?'hub':'hab'};
 const STNKIT=seed=>{const r=rng('art'+seed),f=n=>+n.toFixed(1),K={r,f};
  const G=(x,y,s,a)=>`<g transform="translate(${f(x)} ${f(y)})${a?` rotate(${f(a)})`:''}">${s}</g>`,R=(x,y,w,h,c,e='')=>`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${c}"${e}/>`,ln=(x,y,u,v,c,w,e='')=>`<path d="M${f(x)} ${f(y)}L${f(u)} ${f(v)}" stroke="${c}" stroke-width="${w}" fill="none"${e}/>`;
  K.G=G;K.R=R;K.ln=ln;

@@ -27,7 +27,8 @@ export default {
     } else {
       const m = /^\/join\/([^/]+)\/?$/.exec(url.pathname);
       if (m) {
-        if (!same(decodeURIComponent(m[1]), env.TABLE_KEY)) return page('Link not recognised', 'That invite link is not right. Ask your GM to send it again.', 403);
+        let key = ''; try { key = decodeURIComponent(m[1]); } catch (e) { } // a mangled link
+        if (!key || !same(key, env.TABLE_KEY)) return page('Link not recognised', 'That invite link is not right. Ask your GM to send it again.', 403);
         return new Response(null, { status: 302, headers: { Location: '/', 'Cache-Control': 'no-store', 'Set-Cookie': cookie + '; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax' } });
       }
       if (!(request.headers.get('Cookie') || '').split(/;\s*/).includes(cookie)) return page('Private table', 'This campaign table is private. Open the invite link your GM sent you, once, on each device.', 401);
@@ -35,6 +36,13 @@ export default {
     return env.TABLE.get(env.TABLE.idFromName('table')).fetch(request);
   }
 };
+
+// A file that is refused is still taken in to its end (and thrown away), so that the answer gets through.
+const soak = async req => { try { let n = 0; if (req.body && !req.bodyUsed) for (const rd = req.body.getReader(); n < 3e7;) { const { done, value } = await rd.read(); if (done) break; n += value.length; } } catch (e) { } };
+// a short fingerprint of a piece of text, to see whether it changed
+const sumOf = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return s.length + ':' + (a >>> 0) + ':' + (b >>> 0); };
+// cut where a record starts, if there is one near, so that a text that grows does not move all the cuts behind it
+const cut = s => { const out = []; for (let i = 0; i < s.length || !out.length;) { const a = i + Math.floor(PIECE * .6), b = Math.min(s.length, i + PIECE), k = a < b ? s.slice(a, b).indexOf('{"id":"') : -1, j = k < 0 ? b : a + k; out.push(s.slice(i, j)); if (j <= i) break; i = j; } return out; };
 
 export class Table extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.ready = ctx.blockConcurrencyWhile(() => this.boot()); }
@@ -46,10 +54,11 @@ export class Table extends DurableObject {
     for (const [k, v] of all) if (k.startsWith('f:')) { const p = k.slice(2), a = parts[p] || []; if (a.length >= v.n) mem.set(p, a.slice(0, v.n).join('')); }
     const st = this.ctx.storage, saved = new Map([...all].filter(([k]) => k.startsWith('f:')).map(([k, v]) => [k.slice(2), v.n]));
     const keep = p => p.startsWith('data/') && !p.endsWith('.tmp');
-    const store = p => { if (!keep(p) || this.frozen) return; const s = mem.get(p), n = Math.max(1, Math.ceil(s.length / PIECE)), old = saved.get(p) || 0, put = {};
-      for (let i = 0; i < n; i++) put['c:' + p + '#' + i] = s.slice(i * PIECE, (i + 1) * PIECE);
-      st.put(put); st.put('f:' + p, { n }); for (let i = n; i < old; i++) st.delete('c:' + p + '#' + i); saved.set(p, n); };
-    const drop = p => { if (!keep(p) || this.frozen) return; const old = saved.get(p) || 0; st.delete('f:' + p); for (let i = 0; i < old; i++) st.delete('c:' + p + '#' + i); saved.delete(p); };
+    const sums = new Map(); // Cloudflare's free plan allows 100,000 written rows a day, so only the pieces that changed are written
+    const store = p => { if (!keep(p) || this.frozen) return; const parts = cut(mem.get(p)), n = parts.length, old = saved.get(p) || 0, was = sums.get(p) || [], now = parts.map(sumOf), put = {};
+      for (let i = 0; i < n; i++) if (now[i] !== was[i]) put['c:' + p + '#' + i] = parts[i];
+      if (Object.keys(put).length) st.put(put); if (n !== old) st.put('f:' + p, { n }); for (let i = n; i < old; i++) st.delete('c:' + p + '#' + i); saved.set(p, n); sums.set(p, now); };
+    const drop = p => { if (!keep(p) || this.frozen) return; const old = saved.get(p) || 0; st.delete('f:' + p); for (let i = 0; i < old; i++) st.delete('c:' + p + '#' + i); saved.delete(p); sums.delete(p); };
     this.store = (p, s) => { mem.set(p, s); store(p); };
     const nf = p => { const e = new Error('ENOENT: no such file ' + p); e.code = 'ENOENT'; return e; };
     const fs = {
@@ -96,10 +105,10 @@ export class Table extends DurableObject {
   }
   async audioFetch(request, url) {
     const A = this.audio, no = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
-    const me = A.who(request.headers.get('x-token') || url.searchParams.get('token') || ''); if (!me) return no(401, 'Not signed in.');
+    const me = A.who(request.headers.get('x-token') || url.searchParams.get('token') || ''); if (!me) { await soak(request); return no(401, 'Not signed in.'); }
     if (request.method === 'POST') {
-      if (me.role !== 'gm') return no(403, 'Only the GM can load audio.');
-      const id = url.searchParams.get('id') || '', big = 'A recording can be at most ' + A.max / 1048576 + ' MB.'; if (!A.id(id)) return no(400, 'Bad recording number.');
+      if (me.role !== 'gm') { await soak(request); return no(403, 'Only the GM can load audio.'); }
+      const id = url.searchParams.get('id') || '', big = 'A recording can be at most ' + A.max / 1048576 + ' MB.'; if (!A.id(id)) { await soak(request); return no(400, 'Bad recording number.'); }
       if (Number(request.headers.get('content-length') || 0) > A.max) return no(413, big);
       const parts = []; let n = 0;
       if (request.body) for (const rd = request.body.getReader(); ;) { const { done, value } = await rd.read(); if (done) break; n += value.length; if (n > A.max) { rd.cancel().catch(() => { }); return no(413, big); } parts.push(value); }
@@ -155,7 +164,9 @@ export class Table extends DurableObject {
         on(k, f) { (on[k] = on[k] || []).push(f); if (k === 'end') Promise.resolve().then(() => { if (closed) return; if (text) (on.data || []).forEach(x => x(text)); f(); }); return req; } };
       const res = {
         writeHead(c, h) { status = c; hd = Object.assign({}, h); delete hd.Connection;
-          if (/event-stream/.test(hd['Content-Type'] || '')) resolve(new Response(new ReadableStream({ start(c) { ctrl = c; }, cancel() { ctrl = null; fire('close'); } }), { status, headers: hd })); },
+          if (/event-stream/.test(hd['Content-Type'] || '')) resolve(new Response(new ReadableStream({ start(c) { ctrl = c; }, cancel() { ctrl = null; fire('close'); } }, new ByteLengthQueuingStrategy({ highWaterMark: 65536 })), { status, headers: hd })); this.headersSent = true; },
+        get writableLength() { return ctrl ? Math.max(0, 65536 - ctrl.desiredSize) : 0; }, // what a device has not taken yet
+        destroy() { if (ctrl) { try { ctrl.error(new Error('stalled')); } catch (e) { } ctrl = null; fire('close'); } else resolve(new Response('Table error', { status: 500 })); },
         write(s) { if (ctrl) try { ctrl.enqueue(enc.encode(s)); } catch (e) { ctrl = null; fire('close'); } return true; },
         end(s) { if (ctrl) { try { if (s) ctrl.enqueue(enc.encode(s)); ctrl.close(); } catch (e) { } ctrl = null; return; } resolve(new Response(s == null ? '' : s, { status, headers: hd })); }
       };

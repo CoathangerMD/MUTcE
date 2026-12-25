@@ -11,6 +11,11 @@
   const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const wrapLon = l => ((l + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
   const okDate = v => v === '' || /^\d{4}(-\d{2}(-\d{2})?)?$/.test(v);
+  // A date you are still typing is not a date yet. It is kept here, so that a redraw does not put the last whole one in its place.
+  const HALF = new Map();
+  const dateText = (x, k) => HALF.has(x.id) ? HALF.get(x.id) : x[k] || '';
+  const dateIn = (t, x) => { const v = t.value.replace(/[^0-9-]/g, ''); if (t.value !== v) t.value = v; if (okDate(v)) { HALF.delete(x.id); return v; } HALF.set(x.id, v); return null; };
+  const halfLeft = (x, k, find) => setTimeout(() => { const b = document.querySelector(find); if (b !== document.activeElement && HALF.delete(x.id) && b) b.value = x[k] || ''; }, 300); // a redraw also ends in a change event, but the cursor comes back
   let NETD = { reports: [], markers: [] }, SELR = null, SELM = null, PLACE = null, MOVE = null, ERR = '';
   const D = () => {
     if (NET) return NETD;
@@ -71,8 +76,8 @@
     return f ? h('button', { type: 'button', class: 'csbtn', textContent: 'Open ' + (f.pl || f.sys) + ' on the atlas', on: { click: () => ATLAS.goto(f.sys, f.pl, r.date) } }) : null;
   }
   function sheet(r) {
-    const inp = (k, ph, max, cls) => h('input', { type: 'text', value: r[k] || '', placeholder: ph, maxLength: max, 'data-k': k, class: cls || '', on: { input: e => {
-      let v = e.target.value; if (k === 'date') { v = v.replace(/[^0-9-]/g, ''); e.target.value = v; if (!okDate(v)) return; }
+    const inp = (k, ph, max, cls) => h('input', { type: 'text', value: k === 'date' ? dateText(r, k) : r[k] || '', placeholder: ph, maxLength: max, 'data-k': k, class: cls || '', on: { change: () => { if (k === 'date') halfLeft(r, k, '.intel input[data-k="date"]'); }, input: e => {
+      let v = e.target.value; if (k === 'date') { v = dateIn(e.target, r); if (v === null) return; }
       r[k] = v; put('report', r);
       if (k === 'title' || k === 'date') { const b = document.querySelector('[data-ir="' + r.id + '"]'); if (b) { b.querySelector('b').textContent = r.title || 'Untitled report'; b.querySelector('small').textContent = (r.date || 'No date') + (r.shared ? ' \u00b7 shared' : ' \u00b7 GM only'); } }
       if (k === 'loc') { const w = document.querySelector('.intel .iloc'); if (w) { w.textContent = ''; const l = locLink(r); if (l) w.append(l); } }
@@ -165,7 +170,7 @@
       if (gm) o += `<div class="imed"><label class="f">Name<input data-ik="f" data-mf="name" maxlength="80" value="${esc(m.name)}"></label>
 <label class="f">Type<select data-ik="f" data-mf="kind">${Object.keys(KINDS).map(x => `<option value="${x}" ${m.kind === x ? 'selected' : ''}>${KINDS[x][0]}</option>`).join('')}</select></label>
 ${blast ? `<label class="f">Radius (km)<input data-ik="f" data-mf="radius" type="number" min="0" max="20000" step="0.1" value="${m.radius || 0}"></label>` : ''}
-<label class="f">${blast ? 'Set off on (yyyy-mm-dd)' : 'Destroyed from (yyyy-mm-dd)'}<input data-ik="f" data-mf="dd" inputmode="numeric" maxlength="10" placeholder="Leave blank if ${blast ? 'not set off yet' : 'still intact'}" value="${esc(m.dd)}"></label>
+<label class="f">${blast ? 'Set off on (yyyy-mm-dd)' : 'Destroyed from (yyyy-mm-dd)'}<input data-ik="f" data-mf="dd" inputmode="numeric" maxlength="10" placeholder="Leave blank if ${blast ? 'not set off yet' : 'still intact'}" value="${esc(dateText(m, 'dd'))}"></label>
 <label class="f">Notes<textarea data-ik="f" data-mf="note" rows="3" maxlength="2000">${esc(m.note)}</textarea></label>
 <label class="ck"><input type="checkbox" data-ik="f" data-mf="shared" ${m.shared ? 'checked' : ''}> Show to players</label>
 <div class="row"><button class="csbtn ${MOVE === m.id ? 'on' : ''}" data-ik="move">${MOVE === m.id ? 'Tap the new spot\u2026' : 'Move marker'}</button><button class="csbtn" data-ik="del">Remove marker</button></div></div>`;
@@ -188,7 +193,7 @@ ${blast ? `<label class="f">Radius (km)<input data-ik="f" data-mf="radius" type=
     const m = curMarker(); if (!m || t.type === 'checkbox' || t.tagName === 'SELECT') return;
     const f = t.dataset.mf;
     if (f === 'radius') { const v = parseFloat(t.value); if (!Number.isFinite(v)) return; m.radius = Math.max(0, Math.min(20000, v)); }
-    else if (f === 'dd') { const v = t.value.replace(/[^0-9-]/g, ''); t.value = v; if (!okDate(v)) return; m.dd = v; }
+    else if (f === 'dd') { const v = dateIn(t, m); if (v === null) return; m.dd = v; }
     else m[f] = t.value;
     put('marker', m);
   });
@@ -197,6 +202,7 @@ ${blast ? `<label class="f">Radius (km)<input data-ik="f" data-mf="radius" type=
     if (t.dataset.ik === 'kind') { if (PLACE) PLACE = t.value; return; }
     if (t.dataset.ik !== 'f' || !GM()) return;
     const m = curMarker(); if (!m) return;
+    if (t.dataset.mf === 'dd') halfLeft(m, 'dd', '#at-sd [data-mf="dd"]');
     if (t.dataset.mf === 'shared') m.shared = t.checked;
     else if (t.dataset.mf === 'kind') { m.kind = t.value; if (m.kind === 'blast' && !m.radius) m.radius = 5; }
     else return;

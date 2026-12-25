@@ -1,11 +1,12 @@
 'use strict';
 // Mercenary Unit Threat & Capability Evaluation: LAN table server.
-// One GM and up to five players share one campaign. No dependencies, Node 16 or newer.
+// One GM and up to eight players share one campaign. No dependencies, Node 16 or newer.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+let zlib = null; try { zlib = require('zlib'); } catch (e) { } // the online table has none: its host packs the page itself
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -46,6 +47,7 @@ const smallEnough = v => { try { return v === undefined || JSON.stringify(v).len
 // Limits only guard against absurd values; the page itself puts no length limit on text, so these are
 // generous (the 12 MB request limit is the real ceiling).
 const T = 2e6;
+const numLike = v => v === '' || v === null || ((typeof v === 'number' || typeof v === 'string') && Number.isFinite(Number(v))); // older campaigns hold some numbers as text
 const FIELD_OK = {
   name: v => isStr(v, 5000),
   bio: v => isStr(v, T),
@@ -59,6 +61,8 @@ const FIELD_OK = {
   miaNote: v => isStr(v, T),
   miaMission: v => isStr(v, 64),
   kiaMission: v => isStr(v, 64),
+  unit: v => isStr(v, 5000), kiaDate: v => isStr(v, 40), kiaNote: v => isStr(v, T),
+  gunnery: numLike, piloting: numLike, wallet: numLike, kills: numLike, missions: numLike, career: numLike, killCash: numLike,
   log: v => Array.isArray(v) && v.length <= 5000,
   killLog: v => Array.isArray(v) && v.length <= 50000
 };
@@ -167,17 +171,28 @@ const cleanGmPilots = v => !Array.isArray(v) ? null : v.slice(0, 60)
 let saveTimer = null, dirtyForBackup = false, badSave = false;
 // Tells the GM when the campaign cannot be stored (a full disk, say), and again when it can.
 function saveBad(on) { if (badSave === on) return; badSave = on; broadcastGm('savebad', { on }); }
-function persist(wait) {
+// A campaign that writes in a few milliseconds is on disk before the change is confirmed, so a power cut loses nothing. A bigger one, or a slow
+// disk, is written at most every 0.4 seconds, and the online table at most once a second (its host counts what is written). One failed write is
+// tried again quietly (a virus scanner can hold the file for a moment).
+const clockMs = process.hrtime ? () => { const t = process.hrtime(); return t[0] * 1e3 + t[1] / 1e6; } : null;
+let saveMs = 0, saveFails = 0, lastSave = 0;
+function saveNow() {
+  saveTimer = null; lastSave = Date.now();
+  try {
+    const t = clockMs ? clockMs() : 0, tmp = DB_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(DB));
+    fs.renameSync(tmp, DB_FILE);
+    if (clockMs) saveMs = saveMs * 0.7 + (clockMs() - t) * 0.3;
+    saveFails = 0; saveBad(false);
+  } catch (e) {
+    if (++saveFails >= 3) { console.error('Save failed, trying again in 5 seconds:', e.message); saveBad(true); }
+    saveTimer = setTimeout(saveNow, saveFails >= 3 ? 5000 : 250 * saveFails);
+  }
+}
+function persist() {
   dirtyForBackup = true;
   if (saveTimer) return;
-  saveTimer = setTimeout(() => {
-    saveTimer = null;
-    try {
-      const tmp = DB_FILE + '.tmp';
-      fs.writeFileSync(tmp, JSON.stringify(DB));
-      fs.renameSync(tmp, DB_FILE); saveBad(false);
-    } catch (e) { console.error('Save failed, trying again in 5 seconds:', e.message); saveBad(true); persist(5000); }
-  }, wait || 400);
+  if (clockMs && saveMs < 6 && !saveFails) saveNow(); else saveTimer = setTimeout(saveNow, clockMs ? 400 : Math.max(0, lastSave + 1000 - Date.now()));
 }
 function backup() {
   if (!dirtyForBackup) return;
@@ -198,7 +213,9 @@ const clients = new Set(); // { res, token }
 let ROLLS = []; // recent rolls, memory only
 let GMROLLS = []; // private GM rolls, memory only, GM seat only
 const online = token => [...clients].some(c => c.token === token);
-function send(c, evt, data) { try { c.res.write('event: ' + evt + '\ndata: ' + JSON.stringify(data) + '\n\n'); } catch (e) { } }
+// A device that stays connected but stops reading would pile up everything it misses. It is let go, and catches up when it comes back.
+const STALLED = 40 * 1024 * 1024;
+function send(c, evt, data) { if (c.res.writableLength > STALLED) { c.res.destroy(); return; } try { c.res.write('event: ' + evt + '\ndata: ' + JSON.stringify(data) + '\n\n'); } catch (e) { } }
 function broadcast(evt, data) { clients.forEach(c => send(c, evt, data)); }
 function broadcastGm(evt, data) { clients.forEach(c => { if (c.role === 'gm') send(c, evt, data); }); } // private: GM connections only
 function seats() {
@@ -207,7 +224,9 @@ function seats() {
     players: Object.values(DB.players).map(p => ({ name: p.name, pilotId: p.pilotId || null, online: online(p.token) }))
   };
 }
-const pushSeats = () => broadcast('seats', seats());
+const pushSeats = () => { broadcast('seats', seats()); popPush(); };
+// Sent when a device connects and every 20 seconds: how far the table is. A page that has missed something, or stops hearing this, catches up.
+const beat = me => { let chat = ''; for (let i = DB.chat.length - 1; i >= 0 && !chat; i--) if (chatVisible(me, DB.chat[i])) chat = DB.chat[i].id; return { rev: DB.rev, chat, roll: ROLLS.length ? ROLLS[ROLLS.length - 1].id : '' }; };
 // A change that involves a hidden system goes to players as an empty patch, and they reload their masked copy.
 function patchOut(ops, by, sec) {
   clients.forEach(c => {
@@ -230,6 +249,16 @@ function trimChat() { // newest 500 table lines and newest 200 per private threa
 const sendChat = m => clients.forEach(c => { if (m.ch === 'table' || c.role === 'gm' || m.ch === 'w:' + c.key) send(c, 'chat', m); });
 const chatRate = new Map(); // token -> recent send times
 
+// ---------- pop-ups from the GM ----------
+// A text window the GM opens on the screen of one player, several or everybody. It waits for a player who is away and stays until it is tapped.
+// Players only ever receive the ones meant for them, and only until they have read them. The GM sees who has read what.
+const POP_KEEP = 40;
+const popView = me => {
+  if (me.role !== 'gm') { const k = pkey(me.name); return DB.pops.filter(p => p.to.includes(k) && !p.seen[k]).map(p => ({ id: p.id, t: p.t, text: p.text })); }
+  return DB.pops.map(p => ({ id: p.id, t: p.t, text: p.text, to: p.to.filter(k => Object.prototype.hasOwnProperty.call(DB.players, k)).map(k => ({ name: DB.players[k].name, seen: p.seen[k] || 0 })) }));
+};
+function popPush() { clients.forEach(c => { const me = who(c.token); if (!me) return; const v = popView(me), s = JSON.stringify(v); if (s !== c.popLast) { c.popLast = s; send(c, 'pops', v); } }); }
+
 // ---------- side jobs ----------
 // Kept OUTSIDE DB.state, like the GM pilots: DB.state goes to every player, and side jobs can be secret.
 // Players only ever receive the result of sjView(), which leaves out other players' secret jobs and
@@ -249,7 +278,7 @@ function sjNormalize(DB) {
   sj.jobs = sj.jobs.filter(j => isObj(j) && isStr(j.id, 40) && isStr(j.by, 80) && isStr(j.status, 20));
   if (sj.help !== 'half') sj.help = 'full';
   if (typeof sj.show !== 'boolean') sj.show = true; // GM switch: can players see Local Postings at all
-  sj.jobs.forEach(j => { if (!Array.isArray(j.helpers)) j.helpers = []; });
+  sj.jobs.forEach(j => { j.helpers = Array.isArray(j.helpers) ? j.helpers.filter(isObj) : []; });
   if (!Array.isArray(sj.posts)) sj.posts = []; // the GM's job board
   sj.posts = sj.posts.filter(p => isObj(p) && isStr(p.id, 40) && isStr(p.title, 200));
   if (!Number.isInteger(sj.week) || sj.week < 1) sj.week = 1;
@@ -360,7 +389,7 @@ const secShown = DB => { const l = DB.state && DB.state.company && DB.state.comp
 const secHidden = DB => { const on = secShown(DB); return SECRETS.filter(x => !on.includes(x.s.n)); };
 const secView = (DB, me) => { const on = secShown(DB); return SECRETS.filter(x => me.role === 'gm' || on.includes(x.s.n)).map(x => ({ s: x.s, p: x.p })); };
 function secRx(DB, flags) {
-  const n = secHidden(DB).flatMap(x => x.a).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+'));
+  const n = secHidden(DB).flatMap(x => x.a).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[\\s_-]*'));
   return n.length ? new RegExp('(?:' + n.join('|') + ')(?:\\s+[IVX]+\\b)?', flags || 'i') : null;
 }
 const secHit = (rx, v) => !!rx && rx.test(JSON.stringify(v) || '');
@@ -420,6 +449,8 @@ function tidyDB(DB) {
   if (!isObj(DB.gm)) DB.gm = {};
   DB.gm.pilots = cleanGmPilots(DB.gm.pilots) || [];
   DB.chat = (Array.isArray(DB.chat) ? DB.chat : []).filter(m => isObj(m) && isStr(m.id, 40) && isStr(m.ch, 80) && isStr(m.name, 200) && isStr(m.text, CHAT_TEXT) && typeof m.t === 'number').slice(-2500);
+  DB.pops = (Array.isArray(DB.pops) ? DB.pops : []).filter(p => isObj(p) && isStr(p.id, 40) && p.id && isStr(p.text, CHAT_TEXT) && p.text && typeof p.t === 'number' && Array.isArray(p.to) && p.to.every(k => isStr(k, 200))).slice(-POP_KEEP);
+  DB.pops.forEach(p => { if (!isObj(p.seen)) p.seen = {}; });
   sjNormalize(DB);
   inNormalize(DB);
   return fixed;
@@ -564,6 +595,24 @@ const pinLocked = ip => pinList(ip).length >= 5;
 const normPin = v => String(v == null ? '' : v).normalize('NFKC').replace(/[\s\-_.]/g, '').toLowerCase();
 const pinFail = ip => { const l = pinList(ip); l.push(Date.now()); pinFails.set(ip, l); };
 
+// ---------- two devices, one record ----------
+// Two devices can change the same list or record at the same moment. w: what a change started from (op.w), t: what the table has, m: the change.
+// Both changes are kept where they touch different parts. Where they touch the same part, the later one stands. The pages do the same sum.
+const CLASH = {}, canon = v => JSON.stringify(v, (k, x) => isObj(x) ? Object.keys(x).sort().reduce((o, q) => (o[q] = x[q], o), {}) : x);
+function m3(w, t, m, slot) {
+  const W = canon(w), T = canon(t), M = canon(m); if (W === T || T === M) return m; if (W === M) return t;
+  if (Array.isArray(w) && Array.isArray(t) && Array.isArray(m)) {
+    const n = w.length;
+    if (t.length >= n && m.length >= n) { const a = w.map((x, i) => m3(x, t[i], m[i], slot)); if (a.includes(CLASH)) return CLASH; const more = t.slice(n), has = new Set(more.map(canon)); return a.concat(more, m.slice(n).filter(x => !has.has(canon(x)))); }
+    const a = new Set(w.map(canon)), b = new Set(t.map(canon)), c = new Set(m.map(canon));
+    return t.filter(x => c.has(canon(x)) || !a.has(canon(x))).concat(m.filter(x => !a.has(canon(x)) && !b.has(canon(x))));
+  }
+  if (isObj(w) && isObj(t) && isObj(m)) { const o = {}; for (const k of new Set([...Object.keys(t), ...Object.keys(m)])) { if (k === '__proto__') continue; const v = m3(w[k], t[k], m[k], slot); if (v === CLASH) return CLASH; if (v !== undefined) o[k] = v; } return o; }
+  return slot ? m : CLASH;
+}
+const merge3 = (w, t, m, f) => { const v = m3(w, t, m, f === 'injuries'); return v === CLASH ? m : v; };
+// Settles a change against what is there now. The result goes back into op.v, so everyone is told what was stored.
+function settle(op, now, ok) { if (!('w' in op)) return; if ('v' in op && now !== undefined) { const v = merge3(op.w, now, op.v, op.f); if (v !== undefined && ok(v)) op.v = v; } delete op.w; }
 // ---------- applying changes ----------
 function allowed(me, op) {
   if (me.role === 'gm') return true;
@@ -577,6 +626,7 @@ function applyOp(op) {
       if (typeof op.id !== 'string' || typeof op.f !== 'string' || BAD_KEYS.has(op.f)) return false;
       const p = S.pilots.find(x => x.id === op.id); if (!p) return false;
       if ('v' in op && !fieldOk(op.f, op.v)) return false;
+      settle(op, p[op.f], v => fieldOk(op.f, v));
       if ('v' in op) p[op.f] = op.v; else delete p[op.f];
       return true;
     }
@@ -602,6 +652,7 @@ function applyOp(op) {
       if (typeof op.id !== 'string' || typeof op.f !== 'string' || BAD_KEYS.has(op.f)) return false;
       const m = S.missions.find(x => x.id === op.id); if (!m) return false;
       if ('v' in op && !mFieldOk(op.f, op.v)) return false;
+      settle(op, m[op.f], v => mFieldOk(op.f, v));
       if ('v' in op) m[op.f] = op.v; else delete m[op.f];
       return true;
     }
@@ -609,13 +660,14 @@ function applyOp(op) {
       if (!S.missions.some(x => x.id === op.id)) return false;
       S.missions = S.missions.filter(x => x.id !== op.id); return true;
     }
-    case 'kills': if (!Array.isArray(op.v) || op.v.length > 50000) return false; S.kills = op.v; return true;
+    case 'kills': if (!Array.isArray(op.v) || op.v.length > 50000) return false; settle(op, S.kills, v => Array.isArray(v) && v.length <= 50000); S.kills = op.v; return true;
     case 'cset': {
       if (typeof op.f !== 'string' || BAD_KEYS.has(op.f)) return false;
       if (op.f === 'rules' && op.v !== 'core' && op.v !== 'tw') return false; // rules edition: 2026 Core or Total Warfare
       if (op.f === 'campDate' && !(op.v === '' || (typeof op.v === 'string' && /^\d{4}(-\d{2}(-\d{2})?)?$/.test(op.v)))) return false; // campaign date that drives the star atlas phase
       if (op.f === 'atlasShow' && !(Array.isArray(op.v) && op.v.length <= 40 && op.v.every(n => isStr(n, 80)))) return false; // secret systems the GM has revealed
       if (op.f === 'poi' && !(Array.isArray(op.v) && op.v.length <= 40 && op.v.every(p => isObj(p) && isStr(p.s, 80) && p.s.length > 0))) return false; // atlas points of interest, GM only
+      settle(op, S.company[op.f], v => !Array.isArray(v) || v.length <= 40);
       if ('v' in op) S.company[op.f] = op.v; else delete S.company[op.f];
       return true;
     }
@@ -684,11 +736,32 @@ function json(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(s);
 }
+const BOOT = { id: hex(6), rev: DB.rev }; // tells a page that the table was restarted, and how far it was then
 const fullState = me => {
-  const o = { sidejobs: sjView(me), intel: inView(DB, me), secret: secView(DB, me), rev: DB.rev, state: secState(DB, me), meta: DB.meta, you: me, seats: seats(), rolls: ROLLS, chat: DB.chat.filter(m => chatVisible(me, m)) };
+  const o = { boot: BOOT, sidejobs: sjView(me), intel: inView(DB, me), secret: secView(DB, me), rev: DB.rev, state: secState(DB, me), meta: DB.meta, you: me, seats: seats(), rolls: ROLLS, chat: DB.chat.filter(m => chatVisible(me, m)), pops: popView(me) };
   if (me.role === 'gm') { o.gmRolls = GMROLLS; o.gmPilots = DB.gm.pilots; } // players never receive these
   return o;
 };
+
+// The page with its extra scripts. While somebody copies a new index.html over the old one it can be missing, locked or half written:
+// then the last whole one is served, and the table goes on.
+let lastPage = '';
+function pageNow() {
+  try {
+    const page = fs.readFileSync(PAGE, 'utf8'), end = page.lastIndexOf('<script>window.__whole'), cut = end > 0 ? end : page.lastIndexOf('</body>');
+    if (cut < 0 || !/<\/html>\s*$/.test(page)) throw new Error('index.html is not complete');
+    lastPage = page.slice(0, cut) + PAGE_EXTRAS.filter(f => fs.existsSync(f)).map(f => '<script>\n' + fs.readFileSync(f, 'utf8') + '\n</script>\n').join('') + page.slice(cut);
+  } catch (e) { console.error('The page could not be read (' + e.message + ').' + (lastPage ? ' Serving the last good copy.' : '')); }
+  return lastPage;
+}
+
+// The page is over 4 MB. Packed it is a quarter of that, which matters on weak Wi-Fi with nine devices, and a device that has this very page already
+// is told so instead of getting it again.
+let PACK = { page: '', gz: null, tag: '' };
+function packed(page) {
+  if (PACK.page !== page) PACK = { page, gz: zlib ? zlib.gzipSync(page, { level: 6 }) : null, tag: crypto.createHash ? 'W/"' + crypto.createHash('sha1').update(page).digest('hex').slice(0, 20) + '"' : '' };
+  return PACK;
+}
 
 // ---------- server ----------
 const server = http.createServer(async (req, res) => {
@@ -697,10 +770,12 @@ const server = http.createServer(async (req, res) => {
   const token = req.headers['x-token'] || url.searchParams.get('token') || '';
   try {
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-      let page = fs.readFileSync(PAGE, 'utf8');
-      const cut = page.lastIndexOf('</body>');
-      if (cut > 0) page = page.slice(0, cut) + PAGE_EXTRAS.filter(f => fs.existsSync(f)).map(f => '<script>\n' + fs.readFileSync(f, 'utf8') + '\n</script>\n').join('') + page.slice(cut);
+      const page = pageNow();
+      if (!page) { res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '3' }); return res.end('The table page (index.html) cannot be read right now. If you are updating the table, reload in a few seconds.'); }
+      const p = packed(page), H = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': p.tag ? 'no-cache' : 'no-store', Vary: 'Accept-Encoding' }; if (p.tag) H.ETag = p.tag;
+      if (p.tag && req.headers['if-none-match'] === p.tag) { res.writeHead(304, H); return res.end(); }
+      if (p.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) { H['Content-Encoding'] = 'gzip'; H['Content-Length'] = p.gz.length; res.writeHead(200, H); return res.end(p.gz); }
+      res.writeHead(200, H);
       return res.end(page);
     }
     if (req.method === 'GET' && url.pathname === '/api/lobby') {
@@ -758,8 +833,10 @@ const server = http.createServer(async (req, res) => {
       clients.add(c);
       { const v = sjView(me); c.sjLast = JSON.stringify(v); send(c, 'sidejobs', v); } // catches up after a dropped link
       { const v = inView(DB, me); c.inLast = JSON.stringify(v); send(c, 'intel', v); }
+      { const v = popView(me); c.popLast = JSON.stringify(v); send(c, 'pops', v); }
       if (c.role === 'gm') send(c, 'savebad', { on: badSave });
-      const hb = setInterval(() => { try { res.write(': hb\n\n'); } catch (e) { } }, 20000);
+      send(c, 'hb', beat(me));
+      const hb = setInterval(() => send(c, 'hb', beat(me)), 20000);
       req.on('close', () => { clearInterval(hb); clients.delete(c); setTimeout(pushSeats, 0); });
       setTimeout(pushSeats, 0);
       return;
@@ -798,6 +875,30 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req);
       if (typeof b.id !== 'string' || !DB.chat.some(m => m.id === b.id)) return json(res, 404, { error: 'No such message.' });
       DB.chat = DB.chat.filter(m => m.id !== b.id); persist(); broadcast('chatdel', { id: b.id });
+      return json(res, 200, { ok: true });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/pop') {
+      if (me.role !== 'gm') return json(res, 403, { error: 'Only the GM can send pop-ups.' });
+      const b = await body(req), text = typeof b.text === 'string' ? b.text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim() : '';
+      if (!text || text.length > CHAT_TEXT) return json(res, 400, { error: 'A pop-up must be 1 to ' + CHAT_TEXT + ' characters.' });
+      const want = Array.isArray(b.to) ? b.to.filter(n => typeof n === 'string').map(pkey) : [], to = Object.keys(DB.players).filter(k => b.to === '*' || want.includes(k));
+      if (!to.length) return json(res, 400, { error: b.to === '*' ? 'Nobody has a seat at the table yet.' : 'Choose who should see it.' });
+      const p = { id: hex(6), t: Date.now(), text, to, seen: {} };
+      DB.pops.push(p); DB.pops = DB.pops.slice(-POP_KEEP); persist(); popPush();
+      return json(res, 200, { ok: true, id: p.id, to: to.map(k => DB.players[k].name) });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/pop/seen') { // a player has tapped it away
+      const b = await body(req), k = pkey(me.name), p = me.role === 'player' && DB.pops.find(x => x.id === b.id);
+      if (p && p.to.includes(k) && !p.seen[k]) { p.seen[k] = Date.now(); persist(); popPush(); }
+      return json(res, 200, { ok: true });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/pop/delete') { // the GM takes it back: it goes from every screen
+      if (me.role !== 'gm') return json(res, 403, { error: 'Only the GM can take a pop-up back.' });
+      const b = await body(req); if (!DB.pops.some(p => p.id === b.id)) return json(res, 404, { error: 'No such pop-up.' });
+      DB.pops = DB.pops.filter(p => p.id !== b.id); persist(); popPush();
       return json(res, 200, { ok: true });
     }
 
@@ -875,6 +976,7 @@ const server = http.createServer(async (req, res) => {
 
     json(res, 404, { error: 'Unknown request.' });
   } catch (e) {
+    if (res.headersSent) return res.destroy(); // too late for an error page, and trying would stop the server
     json(res, 400, { error: String(e.message || e) });
   }
 });

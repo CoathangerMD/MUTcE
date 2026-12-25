@@ -4,7 +4,8 @@ The LAN table, on the internet. It runs the LAN table's own `server.js`, so ever
 online: shared rolls, chat, the Star Atlas, Local Postings with secret jobs and locked rolls, GM pilots and the GM log.
 Only people with your invite link can reach it.
 
-**Cost:** Cloudflare's free Workers plan covers a gaming group. A domain name is optional (about US$10 a year); without one
+**Cost:** Cloudflare's free Workers plan covers a gaming group: nine people typing for five hours use about half of what it
+allows in a day. A domain name is optional (about US$10 a year); without one
 the table lives at an address like `mutce-table.yourname.workers.dev`.
 
 **One campaign per deployment.** To host a second campaign, copy this folder and change `name` in `wrangler.toml`.
@@ -38,6 +39,15 @@ Send each player the invite link: `https://YOUR-TABLE-ADDRESS/join/YOUR-TABLE-KE
 
 They open it once on each device; after that the plain address works on that device. You use the same link, then sign in
 with your GM code. Without the link, the address only shows "Private table".
+
+A player who has been away for an hour or more gets the sign-in terminal again. Tapping their own name takes them back to
+the page as they left it. The GM never gets it.
+
+The terminal hums quietly, like an old screen. On a first visit the hum starts with the first tap, because browsers keep a
+page silent until then. **[S] SOUND** at its foot switches it off on that device.
+
+**Pop-up** on the GM's table bar opens a text window on the screen of one player, of several or of everybody. It stays
+until it is tapped; a player who is away gets it when they are back. The GM sees who has read it and can take it back.
 
 Player names have no passwords, as at the LAN table: anyone holding the invite link can join under a player's name and
 read that player's secret Local Postings. Only send the link to your group. To lock everyone out, set a new TABLE_KEY

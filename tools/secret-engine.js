@@ -7,7 +7,7 @@ const secShown = DB => { const l = DB.state && DB.state.company && DB.state.comp
 const secHidden = DB => { const on = secShown(DB); return SECRETS.filter(x => !on.includes(x.s.n)); };
 const secView = (DB, me) => { const on = secShown(DB); return SECRETS.filter(x => me.role === 'gm' || on.includes(x.s.n)).map(x => ({ s: x.s, p: x.p })); };
 function secRx(DB, flags) {
-  const n = secHidden(DB).flatMap(x => x.a).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+'));
+  const n = secHidden(DB).flatMap(x => x.a).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[\\s_-]*'));
   return n.length ? new RegExp('(?:' + n.join('|') + ')(?:\\s+[IVX]+\\b)?', flags || 'i') : null;
 }
 const secHit = (rx, v) => !!rx && rx.test(JSON.stringify(v) || '');

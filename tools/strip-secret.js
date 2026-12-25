@@ -14,6 +14,6 @@ L.forEach(({ s: { n } }) => {
 // a system filed under another name: only its record goes, since that name can also belong to something else
 L.forEach(({ m }) => (m || []).forEach(n => { for (let i; (i = s.indexOf('"' + n + '":{"sp"')) >= 0;) { let k = s.indexOf('{', i), d = 0, str = false; for (; k < s.length; k++) { const c = s[k]; if (str) { if (c === '\\') k++; else if (c === '"') str = false; } else if (c === '"') str = true; else if (c === '{') d++; else if (c === '}' && !--d) break; }
   s = s[k + 1] === ',' ? s.slice(0, i) + s.slice(k + 2) : s.slice(0, i - 1) + s.slice(k + 1); } }));
-s = s.replace(/,\]/g, ']').replace(/,\}/g, m => m);
+s = s.replace(/\],\]/g, ']]'); // the comma left behind where the last row of a list went. Only after a row: ",]" also stands in the page's own code
 fs.writeFileSync(f, s); console.log(f, 'stripped', s.length - n0);
 L.forEach(x => x.a.forEach(n => { const c = s.split(n).length - 1; if (c) { const i = s.indexOf(n); console.log('  still there:', n, c + 'x', s.slice(Math.max(0, i - 80), i + 60).replace(/\n/g, ' ')); } }));

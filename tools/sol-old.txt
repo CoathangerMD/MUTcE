@@ -1,0 +1,73 @@
+/* Real-geography Earth texture and procedural body icons (Sol) */
+const EARTH_LAND=[
+[-168,66,-162,70,-156,71.5,-141,70,-128,70,-115,68,-95,72,-85,69,-80,63,-94,59,-93,57,-85,55,-82,52,-79,55,-77,62,-70,60,-64,60,-61,56,-56,52,-60,47,-66,45,-70,43,-70,41.5,-74,40,-76,37,-76,35,-81,31,-80,26,-82,26,-84,30,-89,30,-94,29.5,-97,26,-97,22,-95,19,-91,19,-90,21,-87,21,-88,16,-84,15,-83,10,-79,9,-77,8,-80,7.5,-83,8.5,-86,12,-88,13.5,-92,14.5,-96,16,-105,20,-109,25,-113,31,-117,32.5,-121,35,-124,40,-124,46,-123,49,-128,51,-133,55,-138,59,-146,61,-152,59,-158,56,-164,55,-160,59,-165,62],
+[-73,78,-60,82,-30,83.5,-20,80,-20,72,-23,70,-30,68,-40,65,-43,60,-50,62,-54,68,-58,75],
+[-77,8,-72,12,-64,10.5,-60,8,-52,5,-50,0,-44,-2,-35,-5,-35,-9,-39,-14,-39,-19,-42,-23,-48,-26,-49,-29,-53,-34,-58,-35,-57,-38,-62,-39,-65,-42,-67,-46,-66,-48,-69,-51,-68,-54,-72,-53,-75,-48,-74,-40,-72,-30,-71,-20,-76,-14,-81,-6,-80,-2,-79,2],
+[-17,21,-16,28,-10,30,-6,35.5,10,37,11,33,20,31,25,32,32,31,35,28,43,12,51,12,42,-1,40,-10,41,-15,35,-24,33,-28,27,-33.5,20,-35,18,-32,14,-23,12,-14,13,-8,9,-1,9.5,4,5,6,-2,5,-8,4.5,-13,8,-17,14],
+[-9,37,-9,43,-2,43.5,-1,46,-4.5,48.5,1,51,5,53,8.5,54,8.5,57,10.5,57.8,11,55,14,54,20,54.5,21,57,24,58,28,60,23,60.5,21,62,25,65.5,22,65.5,17,62,19,59.5,16,56.5,13,55.5,11,59,6,58.5,5,62,10,64,15,68,20,70,28,71,40,67,44,68,60,69,70,73,80,73,100,77,113,74,130,71,142,72,160,70,170,70,180,68,180,65,170,60,163,60,160,54,156,51,156,57,163,62,155,59.5,142,59,137,54,141,52,140,48,135,43,130,42,129,36,126,35,126,38,125,40,121,40,122,37,119,35,121,31,122,28,119,25,114,22,108,21.5,106,19,109,15,109,11.5,105,9,103,10.5,100,13,99,9,100,6,103,2,104,1.5,101,3,98,8,98,16,94,18,92,22,88,22,86,20,80,15,80,10,77,8,73,16,72,21,69,23,67,25,62,25,57,26,56,27,51,28,48,30,50,26,52,24,56,24.5,59,22.5,57,19,52,16,45,13,43,15,39,21,35,28,34,31,36,36,30,36.5,27,37,26,40,29,41,34,42,40,41,41.5,42,38,45,34,45.5,30,46,29,45,28,43,23,40,24,38,22,36.5,20,40,19,42,13.5,45.5,12,44,16,41,18,40,16,38,12,41.5,9,44,3,43,3,42,0,39,-1,37,-5,36],
+[130,31,132,34,135,34.5,140,35,141,38,142,41.5,140,40,139.5,37.5,136.5,37,133,35.5,131,34],[140,42,141.5,45.5,145,44,143,42],
+[-5.5,50,1.5,51,1.5,53,-.5,54,-2,57.5,-3,58.5,-6,58.5,-5,56,-3,54.5,-4.5,53,-5,51.5],[-10,52,-6,52,-6,54.5,-8,55,-10,54],
+[114,-22,122,-18,126,-14,131,-12,136,-12,137,-16,141,-12.5,143,-14,146,-19,150,-23,153,-26,153,-31,150,-37,146,-39,141,-38,138,-35,135,-34.5,131,-31.5,124,-33.5,116,-35,115,-32,114,-26],
+[172.5,-34.5,178,-37.5,175,-41.5,173,-41],[172.5,-40.5,174,-41.5,171,-44.5,168,-46.5,166.5,-46,170,-43],
+[95,5.5,98,4,104,-1,106,-6,102,-4,96,2],[109,1,111,-3,116,-4,119,1,117,7,114,4],[105,-6.5,114,-7.5,114,-8.5,106,-7.5],[131,-1,138,-2,146,-6,150,-10,142,-9,138,-8,132,-4],
+[120,18,122,18,122,14,120,15],[44,-25,47,-25,50,-15,49.5,-12,44,-17],[-24,65.5,-14,66,-14,64,-22,63.5],[-85,22,-80,23,-74,20,-78,20],
+[-180,-72,-150,-77.5,-130,-74,-110,-74,-100,-72,-75,-72,-65,-66,-62,-64.5,-58,-63.5,-62,-70,-60,-74,-50,-77,-60,-80,-30,-78,-15,-70,0,-70,20,-70,40,-68,60,-67,70,-68,90,-66,110,-66,130,-66,150,-69,165,-71,170,-76,180,-78,180,-90,-180,-90]];
+function earthTex(){if(earthTex.c)return earthTex.c;const W=1024,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),X=o=>(o+180)/360*W,Y=a=>(90-a)/180*H,r=rng('earth-texture');
+ let g=x.createLinearGradient(0,0,0,H);[[0,'#2c5388'],[.25,'#124486'],[.5,'#0a3b86'],[.75,'#124486'],[1,'#2c5388']].forEach(s=>g.addColorStop(s[0],s[1]));x.fillStyle=g;x.fillRect(0,0,W,H);
+ const path=new Path2D();EARTH_LAND.forEach(p=>{for(let i=0;i<p.length;i+=2){const px=X(p[i]),py=Y(p[i+1]);i?path.lineTo(px,py):path.moveTo(px,py)}path.closePath()});
+ x.globalAlpha=.55;x.lineWidth=9;x.strokeStyle='#2f78b8';x.lineJoin='round';x.stroke(path);x.globalAlpha=1;
+ g=x.createLinearGradient(0,0,0,H);[[0,'#eaf0f3'],[.07,'#b9c6c0'],[.14,'#6e8068'],[.2,'#2f5a35'],[.3,'#4b7a3a'],[.4,'#3f7a34'],[.5,'#2d6a2c'],[.6,'#3f7a34'],[.7,'#5a8a3c'],[.78,'#4a7a3a'],[.9,'#bac7c9'],[1,'#f0f4f6']].forEach(s=>g.addColorStop(s[0],s[1]));x.fillStyle=g;x.fill(path);
+ x.save();x.clip(path);const E=(o,a,rx,ry,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(X(o),Y(a),rx/360*W,ry/180*H,0,0,6.2832);x.fill()};
+ [[10,23,24,6.5],[45,23,13,7],[105,42,15,5],[133,-25,13,7],[22,-23,8,5],[71,27,6,3],[-110,34,7,4],[-68,-43,5,6],[-70,-22,2,7],[60,36,11,4],[-3,20,14,5]].forEach(a=>E(a[0],a[1],a[2],a[3],'rgba(216,182,112,.5)'));
+ [[85,32,13,2.6],[-112,46,3,13],[-70,-20,2.2,28],[8,46.5,4,1.5],[145,-6,5,1.5],[-150,63,6,2]].forEach(a=>E(a[0],a[1],a[2],a[3],'rgba(128,112,92,.7)'));
+ [[-62,-5,13,7],[22,0,10,6],[105,10,6,6],[-84,10,4,3],[135,-3,6,2],[-90,40,9,6],[10,50,10,5]].forEach(a=>E(a[0],a[1],a[2],a[3],'rgba(26,86,34,.6)'));
+ x.restore();
+ g=x.createLinearGradient(0,0,0,Y(80));g.addColorStop(0,'rgba(240,246,248,.95)');g.addColorStop(1,'rgba(240,246,248,0)');x.fillStyle=g;x.fillRect(0,0,W,Y(78));
+ for(let i=0;i<60;i++){const cx=r()*W,cy=Y((r()-.5)*150),rr=14+r()*46,gg=x.createRadialGradient(cx,cy,0,cx,cy,rr);gg.addColorStop(0,'rgba(255,255,255,.2)');gg.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gg;x.save();x.translate(cx,cy);x.scale(2.1,.6);x.translate(-cx,-cy);x.beginPath();x.arc(cx,cy,rr,0,6.2832);x.fill();x.restore()}
+ const id=x.getImageData(0,0,W,H),d=id.data;for(let i=0;i<d.length;i+=4){const n=(r()-.5)*14;d[i]+=n;d[i+1]+=n;d[i+2]+=n}x.putImageData(id,0,0);return earthTex.c=c}
+function earthData(){if(!earthData.d){const c=earthTex();earthData.d={w:c.width,h:c.height,d:c.getContext('2d').getImageData(0,0,c.width,c.height).data}}return earthData.d}
+function ball(S,fn){const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),id=x.createImageData(S,S),px=id.data,R=S/2;for(let j=0;j<S;j++){const dy=(R-j-.5)/R;for(let i=0;i<S;i++){const dx=(i+.5-R)/R,r2=dx*dx+dy*dy;if(r2>=1)continue;const z=Math.sqrt(1-r2),q=fn(Math.asin(dy),Math.atan2(dx,z)),k=.42+.58*z,t=(j*S+i)*4;px[t]=q[0]*k;px[t+1]=q[1]*k;px[t+2]=q[2]*k;px[t+3]=255}}x.putImageData(id,0,0);return c.toDataURL()}
+const hs=(i,j)=>{const s=Math.sin(i*127.1+j*311.7)*43758.5453;return s-Math.floor(s)},
+ vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return hs(i,j)*(1-u)*(1-v)+hs(i+1,j)*u*(1-v)+hs(i,j+1)*(1-u)*v+hs(i+1,j+1)*u*v},
+ fb=(x,y)=>vn(x,y)*.5+vn(x*2.1,y*2.1)*.3+vn(x*4.3,y*4.3)*.2,
+ nz=(la,lo,f)=>fb(Math.cos(lo)*f*Math.cos(la)+20,Math.sin(lo)*f*Math.cos(la)+la*f+20),
+ mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],hx=s=>[parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)],cl01=v=>Math.max(0,Math.min(1,v));
+const BODY={
+ Jupiter:(la,lo)=>{const t=(nz(la,lo,6)-.5)*.6,b=Math.sin(la*11+t*3+Math.sin(la*27)*.4)*.5+.5;let c=mix(hx('#ecdcc0'),hx('#ae7a54'),Math.pow(b,1.25));c=mix(c,hx('#8d6f58'),cl01((Math.abs(la)-1.1)*2.2));const dl=Math.atan2(Math.sin(lo-.4),Math.cos(lo-.4)),dd=Math.hypot((la+.39)/.1,dl/.2);if(dd<1)c=mix(c,hx('#b0472f'),.92*(1-dd*dd*.35));else if(dd<1.45)c=mix(c,hx('#f1e4ca'),(1.45-dd)*.7);return c},
+ Saturn:(la,lo)=>{const t=(nz(la,lo,5)-.5)*.5,b=cl01(Math.sin(la*9+t*3)*.5+.5);let c=mix(hx('#ead9a6'),hx('#c3aa6e'),b*.8);return mix(c,hx('#9aa0a0'),cl01((Math.abs(la)-1.2)*2))},
+ Mars:(la,lo)=>{let c=hx('#b66a4a');c=mix(c,hx('#d9a070'),cl01((nz(la,lo,8)-.55)*1.8));const d=nz(la+.3,lo+1,2.2);if(Math.abs(la)<1.05&&d>.52)c=mix(c,hx('#5e3426'),cl01((d-.52)*4)*.8);if(Math.abs(la)>1.36)c=mix(c,hx('#f4f1ee'),cl01((Math.abs(la)-1.36)*14));return c},
+ Venus:(la,lo)=>mix(hx('#f1e1b2'),hx('#d2b274'),cl01(.5+.5*Math.sin(la*9+(nz(la,lo,3)-.5)*5))*.8),
+ Mercury:(la,lo)=>{let c=mix(hx('#8d857c'),hx('#aaa196'),nz(la,lo,5));const q=nz(la+2,lo,16);if(q>.74)c=mix(c,[64,60,56],.55);else if(q<.2)c=mix(c,[196,190,182],.4);return c},
+ Uranus:(la,lo)=>mix(hx('#c2f1f1'),hx('#84d0d6'),cl01(Math.abs(la)/1.4)*.6+.08*Math.sin(la*14)),
+ Neptune:(la,lo)=>{let c=mix(hx('#4469dc'),hx('#2c47ae'),cl01(Math.abs(la)/1.4)*.7+.07*Math.sin(la*10));const dd=Math.hypot((la+.35)/.12,Math.atan2(Math.sin(lo-.5),Math.cos(lo-.5))/.25);if(dd<1)c=mix(c,hx('#1c2f78'),.8);const w=nz(la,lo,7);if(w>.7&&Math.abs(la)<.9)c=mix(c,hx('#d6e4ff'),(w-.7)*3);return c}};
+const BCACHE={},ROT={Jupiter:.1,Saturn:0,Mars:1.3,Venus:0,Mercury:0,Uranus:0,Neptune:.5};
+function bodyData(n){if(!BCACHE['d'+n]){const W=1024,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),id=x.createImageData(W,H),px=id.data,f=BODY[n];for(let j=0;j<H;j++)for(let i=0;i<W;i++){const q=f((.5-(j+.5)/H)*Math.PI,((i+.5)/W-.5)*6.283185),t=(j*W+i)*4;px[t]=q[0];px[t+1]=q[1];px[t+2]=q[2];px[t+3]=255}BCACHE['d'+n]={w:W,h:H,d:px}}return BCACHE['d'+n]}
+function ball(S,fn){const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),id=x.createImageData(S,S),px=id.data,R=S/2;for(let j=0;j<S;j++){const dy=(R-j-.5)/R;for(let i=0;i<S;i++){const dx=(i+.5-R)/R,r2=dx*dx+dy*dy;if(r2>=1)continue;const z=Math.sqrt(1-r2),q=fn(Math.asin(dy),Math.atan2(dx,z)),k=.42+.58*z,t=(j*S+i)*4;px[t]=q[0]*k;px[t+1]=q[1]*k;px[t+2]=q[2]*k;px[t+3]=255}}x.putImageData(id,0,0);return c.toDataURL()}
+const MOONF={
+ Luna:(la,lo)=>{let c=hx('#bcb8b0');const m=nz(la,lo,1.7);if(Math.abs(lo)<1.5&&m>.5)c=mix(c,hx('#6f6c69'),cl01((m-.5)*5)*.85);const q=nz(la+3,lo,18);if(q>.8)c=mix(c,hx('#e6e2da'),.6);return c},
+ Io:(la,lo)=>{let c=mix(hx('#e8d878'),hx('#d6b85a'),nz(la,lo,3));const q=nz(la,lo,9);if(q>.7)c=mix(c,hx('#c4552a'),.7);else if(q<.18)c=mix(c,hx('#3a3228'),.7);return c},
+ Europa:(la,lo)=>{let c=mix(hx('#efe8d8'),hx('#dcd0bc'),nz(la,lo,3));const l=Math.abs(Math.sin(la*9+Math.sin(lo*3)*2));if(l<.07)c=mix(c,hx('#a2765a'),.8);return c},
+ Ganymede:(la,lo)=>mix(hx('#8e8678'),hx('#b8b0a2'),cl01((nz(la,lo,5)-.4)*2)),
+ Callisto:(la,lo)=>{let c=mix(hx('#5a534b'),hx('#6e665c'),nz(la,lo,6));if(nz(la+1,lo,20)>.8)c=mix(c,hx('#e8e4de'),.55);return c},
+ Titan:(la,lo)=>mix(hx('#dba654'),hx('#c58f3e'),cl01(Math.abs(la)/1.5)*.5+.1*Math.sin(la*6)),
+ Triton:(la,lo)=>{let c=mix(hx('#ecdcd4'),hx('#d8c0b8'),nz(la,lo,3));if(la<-.1&&nz(la,lo,10)>.68)c=mix(c,hx('#3a3430'),.6);return c},
+ Phobos:(la,lo)=>mix(hx('#6e655c'),hx('#8a8076'),nz(la,lo,9)),Deimos:(la,lo)=>mix(hx('#7a7066'),hx('#948a80'),nz(la,lo,7))};
+const ICON={},MICON={};
+const iconOf=n=>{if(!ICON[n]){ICON[n]=n==='Terra'?(()=>{const e=earthData();return ball(112,(la,lo)=>{const u=(((lo+.35)/6.283185+.5)%1+1)%1,v=Math.min(e.h-1,Math.max(0,((.5-la/Math.PI)*e.h)|0)),s=(v*e.w+((u*e.w)|0))*4;return[e.d[s],e.d[s+1],e.d[s+2]]})})():ball(112,(la,lo)=>BODY[n](la,lo+(ROT[n]||0)))}return ICON[n]};
+const moonIcon=n=>MOONF[n]?(MICON[n]||(MICON[n]=ball(128,(la,lo)=>MOONF[n](la,lo+.3)))):null;
+
+BODY.Pluto=(la,lo)=>{let c=mix(hx('#b99f8c'),hx('#8a6a56'),nz(la,lo,3));const h=Math.hypot((la-.15)/.45,Math.atan2(Math.sin(lo-.5),Math.cos(lo-.5))/.55);if(h<1)c=mix(c,hx('#f4ece4'),.9*(1-h*h*.4));if(la<-.2&&la>-.7&&Math.abs(Math.sin(lo-3))<.9)c=mix(c,hx('#5e3e30'),.5);return c};ROT.Pluto=.4;
+Object.assign(MOONF,{
+ Charon:(la,lo)=>{let c=mix(hx('#9a948e'),hx('#b8b2aa'),nz(la,lo,3));if(la>1.0)c=mix(c,hx('#8a3f30'),cl01((la-1.0)*3));return c},
+ Enceladus:(la,lo)=>mix(hx('#f6f8f8'),hx('#dfe6e8'),nz(la,lo,4)),Mimas:(la,lo)=>{let c=mix(hx('#a9a59f'),hx('#8e8a84'),nz(la,lo,6));if(Math.hypot((la+.1)/.5,lo/.5)<1)c=mix(c,hx('#6c6863'),.45);return c},
+ Tethys:(la,lo)=>mix(hx('#d8d6d0'),hx('#b4b1ab'),nz(la,lo,5)),Dione:(la,lo)=>mix(hx('#cfcdc8'),hx('#a9a69f'),nz(la,lo,5)),Rhea:(la,lo)=>mix(hx('#cdcbc5'),hx('#a09d97'),nz(la,lo,6)),
+ Iapetus:(la,lo)=>{const d=Math.cos(lo+.5)+.35*Math.sin(la*3+lo);return d>.15?mix(hx('#2b2623'),hx('#3a332d'),nz(la,lo,5)):mix(hx('#dcd8d0'),hx('#c0bcb2'),nz(la,lo,5))},
+ Hyperion:(la,lo)=>mix(hx('#a88a6e'),hx('#7d6650'),cl01(nz(la,lo,8)*1.4)),Phoebe:(la,lo)=>mix(hx('#4a4642'),hx('#6a655f'),nz(la,lo,6)),
+ Amalthea:(la,lo)=>mix(hx('#a05a3c'),hx('#7c4630'),nz(la,lo,5)),Himalia:(la,lo)=>mix(hx('#6a6560'),hx('#807a73'),nz(la,lo,5)),
+ Miranda:(la,lo)=>{let c=mix(hx('#a8a6a2'),hx('#8d8b87'),nz(la,lo,6));if(nz(la+1,lo,4)>.62)c=mix(c,hx('#cfcdc8'),.5);return c},
+ Ariel:(la,lo)=>mix(hx('#b2b0ab'),hx('#8e8c88'),nz(la,lo,5)),Umbriel:(la,lo)=>mix(hx('#5c5a58'),hx('#74726f'),nz(la,lo,5)),Titania:(la,lo)=>mix(hx('#a09a94'),hx('#7c7772'),nz(la,lo,5)),Oberon:(la,lo)=>mix(hx('#8c8480'),hx('#6b6460'),nz(la,lo,5)),Puck:(la,lo)=>mix(hx('#78726c'),hx('#8e8780'),nz(la,lo,6)),
+ Proteus:(la,lo)=>mix(hx('#5e5a58'),hx('#7a7572'),nz(la,lo,5)),Nereid:(la,lo)=>mix(hx('#8a8884'),hx('#a2a09b'),nz(la,lo,5)),Larissa:(la,lo)=>mix(hx('#6a6660'),hx('#827d76'),nz(la,lo,6)),Galatea:(la,lo)=>mix(hx('#6a6660'),hx('#827d76'),nz(la,lo,6)),Despina:(la,lo)=>mix(hx('#6a6660'),hx('#827d76'),nz(la,lo,6))});
+const MR=(P,i)=>P.mr&&P.mr[i]?Math.max(2.4,P.mr[i]*190):5-i;
+const MOON=(P,m,i,x,y)=>{const r=MR(P,i),u=moonIcon(m);return u?`<image class="sat" href="${u}" x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}"/>`:`<circle class="sat" cx="${x}" cy="${y}" r="${r}"/>`};
+
+

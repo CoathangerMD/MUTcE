@@ -40,6 +40,8 @@ target and so on) stay personal to each device.
 - A player picks a name and their pilot once. After that they can rejoin from any device with
   **Rejoin as** (their phone also remembers them). Names are not passworded: this is meant for a
   trusted table on a home network. Do not expose the server to the internet.
+- A player who has been away for an hour or more gets the sign-in terminal again: the phone was locked or in another app, the page was closed, or nobody had touched it. **Rejoin as** their own name takes them back to the page as they left it, unsent text included. A page that is only being looked at (the atlas on a big screen) is left alone until somebody touches it. The GM never gets it.
+- The terminal hums quietly, like an old screen. Browsers keep a page silent until somebody has touched it, so on a first visit the hum starts with the first tap. **[S] SOUND** at the foot of the terminal switches it off on that device.
 - The GM code is saved with the campaign and printed at startup. Set your own with `GM_PIN=1234 node server.js` (Windows: `set GM_PIN=1234 && node server.js`).
 - Five wrong GM codes from one device in a minute locks GM login for that device for a minute. Other devices, including the GM's, are not affected.
 - The name "GM" is reserved and cannot be used by a player.
@@ -52,17 +54,25 @@ target and so on) stay personal to each device.
 - To start over: stop the server and delete the `data` folder, or use the purge button as GM.
 
 ## Notes and limits
-- Edits are shared field by field, so two people editing different things never collide. If two
-  people edit the exact same field, the later change wins.
-- If someone is typing, a remote change waits until they pause so it does not disturb them.
+- Edits are shared field by field, so two people editing different things never collide. If two people change the
+  same list or record at the same moment (injuries, traits, objectives, inventory), both changes stay. In the same
+  line of text the later one wins.
+- Somebody else's change never disturbs what you are doing: the text you are typing, a half-filled form, an open menu
+  and your place on the page stay as they are.
+- The server gives a sign of life every 20 seconds. A phone that was asleep or changed networks notices a dead link and
+  catches up by itself. If half a page arrives because the link broke while loading, it fetches itself again. A tab nobody
+  has looked at for a minute rests, and catches up when you come back to it.
 - If the link drops, the bar shows LINK LOST and the page reconnects on its own; the host
   machine has to stay on and the server running during play.
 - If the link drops while someone is typing, their text is kept in their browser, even if they reload, and is
   sent when the link is back. It is left out if somebody changed the same field in the meantime.
+- A change is on disk before it is confirmed. Only a very large campaign, or a slow disk, is written up to 0.4 seconds later;
+  if the power goes in that moment, the open pages send it again once the table is back.
+- You can copy a new `index.html` over the old one while the table runs: the last whole page is served until the copy is complete.
 - If the campaign cannot be saved (a full disk, for example), the GM sees a red bar, and the server keeps trying.
 - If `campaign.json` is damaged, the server keeps a copy of it and starts from the newest backup it can read.
 - A player can store up to about 300,000 characters in one field. Seat names cannot look like "GM".
-- Names of hidden star systems are blanked everywhere players look: missions, kill records, postings, reports and
+- Names of hidden star systems are blanked, with or without spaces and hyphens, everywhere players look: missions, kill records, postings, reports and
   shared intel. Chat and dice text are sent as typed, and so are names players give their own pilots.
 - The ROLLS history is kept in memory only and clears when the server restarts.
 - The old single-user `localStorage` data is not used here. To bring an existing campaign across,
@@ -80,7 +90,7 @@ Each mission records: operation name, status (planned, in progress, success, par
 Every mission and operation has two places for a recording: one under the briefing and one under the debrief.
 
 - The GM presses **+ Load briefing audio** (or drops a file on the box). MP3 plays on every device; M4A, WAV, OGG and FLAC work in most browsers. One recording can be up to 25 MB, which is about 25 minutes of MP3.
-- Players see a play button as soon as the file is up and can play it at any time, also long after the mission. The wave can be tapped to jump to a place. The recording goes on while you look at other tabs, with a strip at the foot of the page to stop it.
+- Players see a play button as soon as the file is up and can play it at any time, also long after the mission. The wave can be tapped to jump to a place. The recording goes on while you look at other tabs, with a strip at the foot of the page to stop it. If the link breaks while a file is sent or received, it goes on by itself once the link is back.
 - The files are in `data/audio`. To move or copy the table, take the whole `data` folder. The timestamped backups in `data/backups` do not hold the sound.
 - **Archive records** in the page makes one file with the campaign and its recordings (up to 150 MB of sound).
 - A recording no mission uses any more is deleted after two weeks.
@@ -125,6 +135,9 @@ The **Star Atlas** tab is the in-world stellar atlas. The GM types the campaign 
 
 In Operations, a mission's location opens the atlas when you tap it. A pinned site opens on its pin. A typed location such as "Goat Path III", "Mission City" or "Thorn, Goat Path" opens that planet, or the system if the planet is unclear. The GM also gets "Pin a site here" to place the pin on that planet. Players can use these links too; looking changes nothing.
 
+## Pop-up messages
+**Pop-up** on the GM's table bar opens a text window on the screen of one player, of several or of everybody. It appears right away, on top of whatever they are looking at, and stays until it is tapped. A player who is away, or still at the sign-in terminal, gets it when they are back. The list under the button shows who has read it (✓); **Take back** removes it from the screens of those who have not. A player sees only their own pop-ups, and nothing tells them who else got one. The last 40 are kept with the campaign. The text is sent as typed.
+
 ## Table chat
 Open the bar at the bottom and pick **Chat**. Everyone shares the Table channel. Players also have a private line to the GM, and the GM has one thread per player. The GM can delete any message with ✕.
 
@@ -141,8 +154,10 @@ The GM sets how many jobs each player gets per downtime week, starts each new we
 Field Tools starts in a compact layout. The **Compact tools: on/off** button switches back to the full layout; each device remembers its own choice. Delete `compact-tools.js` to remove it.
 
 ## Planet surfaces
-Every planet in the Star Atlas has a generated surface built from its survey data (continents, seas, ice caps, craters, lava, gas-giant bands). Each world is different and looks the same on every device; there are no image files. One tap on a surveyed planet in a system opens its orbit view.
+Every planet in the Star Atlas has a generated surface built from its survey data (continents, seas, ice caps, craters, lava, gas-giant bands). Each world is different and looks the same on every device. The worlds of Sol are painted the same way, but laid out by real maps; Mars has the seas its survey values give it. Asteroids and the smallest moons are too light to be round, so they are lumps: those of Sol have their measured proportions. In a system view every world is shown as a small globe of its own surface. One tap on a surveyed planet in a system opens its orbit view.
 
 ## Data sources
 
 Star and planet data comes from [MegaMek Data](https://github.com/MegaMek/mm-data) (CC BY-NC-SA 4.0) merged with [Sarna.net](https://www.sarna.net/). Where the two disagree, Sarna is used. Planets neither source describes are generated from real exoplanet survey rates and are not canon.
+
+The worlds of Sol are laid out by public maps: NASA/JPL/USGS mosaics as packed in ESA's [planetary-coverage](https://pypi.org/project/planetary-coverage/) (Copyright (c) 2020-2025, Osuna / CNRS / Nantes Université / ESA / CNES, BSD 3-Clause), NASA's Blue Marble, Natural Earth, and the MOLA shape model of Mars (NASA/GSFC). Mars and Venus follow the BattleTech survey values, so Mars has its seas.

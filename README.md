@@ -35,6 +35,7 @@ Star and planet survey values derive from the MegaMek/MekHQ planetary-systems da
 
 - Star and planet data: [MegaMek Data](https://github.com/MegaMek/mm-data) (C) The MegaMek Team, licensed CC BY-NC-SA 4.0, merged with [Sarna.net](https://www.sarna.net/) (BattleTechWiki, CC BY-NC-SA). Where the two disagree, Sarna is used. A few worlds that neither source gives numbers for are generated and are not canon. Nebula outlines follow the maps on Sarna.net.
 - System positions follow the Sarna Unified Cartography Kit (SUCKit).
+- The worlds of Sol are laid out by public maps: NASA/JPL/USGS mosaics as packed in ESA's [planetary-coverage](https://pypi.org/project/planetary-coverage/) (Copyright (c) 2020-2025, Osuna / CNRS / Nantes Université / ESA / CNES, BSD 3-Clause), NASA's Blue Marble, Natural Earth, and the MOLA shape model of Mars (NASA/GSFC). Mars and Venus follow the BattleTech survey values, so Mars has its seas.
 - Because that data is CC BY-NC-SA, the star and planet data in this project is shared under the same licence, non-commercially.
 
 MechWarrior, BattleMech, 'Mech and AeroTech are registered trademarks of The Topps Company, Inc. This is an unofficial fan tool, not endorsed by Catalyst Game Labs, Topps or Microsoft.

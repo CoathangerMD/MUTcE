@@ -14,29 +14,34 @@ function adoptSave(){let t=null,r=null;try{t=localStorage.getItem('mercTracker')
   if(!r||!Array.isArray(r.pilots))return;SAVED=t;const own={};['tab','sel','msel','payee','tool','mfilter'].forEach(k=>{if(k in S)own[k]=S[k]});
   S=Object.assign({pilots:[],kills:[],missions:[]},r,own);fixMissions();fixPilots();if(S.sel&&!S.pilots.some(p=>p.id===S.sel))S.sel=S.pilots.length?S.pilots[0].id:null;render()}
 addEventListener('storage',e=>{if(e.key==='mercTracker')adoptSave()});addEventListener('pageshow',adoptSave);addEventListener('focus',adoptSave);document.addEventListener('visibilitychange',()=>{if(!document.hidden)adoptSave()});
+`;
+const SHAPES = `
 // Records from an older page or a damaged file: every field goes back to the shape the page expects.
 function fixShapes(S){
-  const O=v=>!!v&&typeof v==='object'&&!Array.isArray(v),L=v=>Array.isArray(v)?v:[],T=v=>typeof v==='string'?v:typeof v==='number'||typeof v==='boolean'?String(v):'',N=v=>typeof v==='number'?(isFinite(v)?v:0):Number(v)||0;
-  const str=(o,K)=>K.forEach(k=>{if(k in o&&typeof o[k]!=='string')o[k]=T(o[k])}),num=(o,K)=>K.forEach(k=>{if(k in o&&o[k]!==''&&typeof o[k]!=='number')o[k]=N(o[k])}),
+  const O=v=>!!v&&typeof v==='object'&&!Array.isArray(v),L=v=>Array.isArray(v)?v:[],T=v=>typeof v==='string'?v:typeof v==='number'||typeof v==='boolean'?String(v):'',N=v=>{const x=Number(v);return isFinite(x)?x:0};
+  const str=(o,K)=>K.forEach(k=>{if(k in o&&typeof o[k]!=='string')o[k]=T(o[k])}),num=(o,K)=>K.forEach(k=>{if(k in o&&o[k]!==''&&!(typeof o[k]==='number'&&isFinite(o[k])))o[k]=N(o[k])}),
     id=o=>{if(typeof o.id!=='string'||!o.id)o.id=T(o.id)||'x'+Math.random().toString(36).slice(2,9);return o};
   S.pilots=L(S.pilots).filter(O).map(id);S.pilots.forEach(p=>{
-    if(typeof p.name!=='string')p.name=T(p.name);str(p,['bio','past','pic','miaNote','miaDate','miaMission','kiaMission']);num(p,['wallet','kills','career','killCash','missions','gunnery','piloting']);
+    if(typeof p.name!=='string')p.name=T(p.name);str(p,['unit','bio','past','pic','miaNote','miaDate','miaMission','kiaDate','kiaNote','kiaMission']);num(p,['wallet','kills','career','killCash','missions','gunnery','piloting']);
     if(!O(p.mech))p.mech={name:'',url:''};str(p.mech,['name','url']);
     p.quirks=L(p.quirks).filter(O);p.quirks.forEach(q=>str(q,['name','desc']));
     p.injuries=L(p.injuries).map(i=>O(i)?i:{on:false,note:''});p.injuries.forEach(i=>str(i,['note']));
-    p.log=L(p.log).filter(O);p.log.forEach(l=>{str(l,['t','note']);l.kills=L(l.kills).filter(O)});p.killLog=L(p.killLog).filter(O);p.killLog.forEach(k=>str(k,['name','mname','op']))});
+    p.log=L(p.log).filter(O);p.log.forEach(l=>{['t','note'].forEach(k=>{if(typeof l[k]!=='string')l[k]=T(l[k])});if(!(typeof l.amt==='number'&&isFinite(l.amt)))l.amt=N(l.amt);l.kills=L(l.kills).filter(O)});p.killLog=L(p.killLog).filter(O);p.killLog.forEach(k=>{str(k,['name','mname','op']);if(!k.name)k.name='Unknown';num(k,['value'])})});
   S.kills=L(S.kills).filter(O).map(id);S.kills.forEach(k=>{str(k,['name']);num(k,['value'])});
   S.missions=L(S.missions).filter(O).map(id);S.missions.forEach(m=>{
     str(m,['title','employer','location','type','date','threat','briefing','debrief','losses','status','kind','opId','sys','pl','land']);num(m,['payout','salvage','destroyed','seq']);
     m.objectives=L(m.objectives).filter(O);m.objectives.forEach(o=>str(o,['text']));m.pilots=L(m.pilots).filter(x=>typeof x==='string');m.creditedTo=L(m.creditedTo).filter(x=>typeof x==='string');
-    ['lat','lon'].forEach(k=>{if(k in m&&!(typeof m[k]==='number'&&Math.abs(m[k])<=10))m[k]=0});if(!m.sys)['sys','pl','lat','lon'].forEach(k=>delete m[k])});
-  if('company' in S&&!O(S.company))S.company={};if('gmPilots' in S){S.gmPilots=L(S.gmPilots).filter(O).map(id);S.gmPilots.forEach(p=>str(p,['name']))}
+    ['lat','lon'].forEach(k=>{if(k in m&&!(typeof m[k]==='number'&&Math.abs(m[k])<=10))m[k]=0});if(!m.sys)['sys','pl','lat','lon'].forEach(k=>delete m[k]);
+    if('audio' in m){if(!O(m.audio))delete m.audio;else['b','d'].forEach(k=>{const a=m.audio[k];if(k in m.audio&&!O(a))delete m.audio[k];else if(a){str(a,['id','n','t','w']);num(a,['d','s'])}})}});
+  if('company' in S&&!O(S.company))S.company={};{const c=S.company||{};num(c,['wallet']);['log','assets','inventory','history'].forEach(k=>{if(!(k in c))return;c[k]=L(c[k]).filter(O);c[k].forEach(a=>{str(a,['name','type','notes','employer','dates']);num(a,['qty','cost']);if(k==='log'){['t','note'].forEach(q=>{if(typeof a[q]!=='string')a[q]=T(a[q])});if(!(typeof a.amt==='number'&&isFinite(a.amt)))a.amt=N(a.amt)}})})}
+  if('gmPilots' in S){S.gmPilots=L(S.gmPilots).filter(O).map(id);S.gmPilots.forEach(p=>str(p,['name']))}
   [S,S.company].filter(O).forEach(c=>{str(c,['mission','operation','campDate','name']);if('poi' in c){if(Array.isArray(c.poi))c.poi=c.poi.filter(p=>O(p)&&typeof p.s==='string'&&p.s);else delete c.poi}});
   if('intel' in S){if(!O(S.intel))S.intel={};const I=S.intel;I.reports=L(I.reports).filter(O).map(id);I.reports.forEach(r=>str(r,['title','date','src','loc','body']));
     I.markers=L(I.markers).filter(m=>O(m)&&typeof m.sys==='string'&&typeof m.pl==='string'&&Number.isFinite(m.lat)&&Number.isFinite(m.lon)).map(id);I.markers.forEach(m=>{str(m,['name','note','kind','dd']);num(m,['radius'])})}
   if('sidejobs' in S&&!O(S.sidejobs))delete S.sidejobs;
   ['sel','payee','msel'].forEach(k=>{if(k in S&&S[k]!==null&&typeof S[k]!=='string')S[k]=null});if(typeof S.tab!=='string')S.tab='pilots';
-  return S}`;
+  return S}
+`;
 const PEND = `
 // Changes that have not reached the server survive a reload or a closed tab. Each is kept with the value it replaced, and is
 // only sent later if that value is still there, so old text never overwrites something newer. Deletions are not kept.
@@ -62,15 +67,34 @@ const LOG0 = '<summary>Version log</summary><dl><dt>2026.12.22</dt>', NEWS = [
   'Click a system on the sector map and rings of distance appear around it, with the 30 light-year jump marked.',
   ...(s.includes('/* ===== era bar') ? ['The date of the atlas is easier to set: pick an era, then a year, then a month where there are several maps.'] : []),
   ...(s.includes('/* ===== invasion month by month') ? ['The Clan Invasion now has a map for almost every month from late 3049 to 3052: pick the era, the year, then the month. Each world\u2019s card says which Clan took it and when.'] : [])];
-const LOG = '<summary>Version log</summary><dl><dt>2026.12.23</dt><dd><ul>' + NEWS.map(x => '<li>' + x + '</li>').join('') + '</ul></dd><dt>2026.12.22</dt>';
+const NET = s.includes('let flushT=null'), NEW2 = [
+  'The page and the Star Atlas use far less power. The atlas used to get slower the longer it stayed open; it no longer does.',
+  'Star Atlas: more than 300 names of small worlds, moons and places put right (endings that had been cut off, words run together).',
+  'Star Atlas: the planets and moons of Sol are painted like every other world now, laid out by real maps. Asteroids and tiny moons are lumps instead of balls, and every system shows its worlds as small globes.',
+  'Star Atlas: every article and every world description was read next to its card. More than 1,000 worlds have a note on what it is like to be there, about 450 capitals show their continent, hundreds of wrong climates, populations and air readings are put right, and 15 stations are new.',
+  'Star Atlas: more than 200 moons of other systems are captured asteroids now, with shapes of their own and hardly any gravity. Around 20 more moons and a dozen planets had the wrong size or temperature.',
+  'The names of dead pilots are a lighter red and easier to read.',
+  ...(s.includes('function audioSlot(') ? ['A long recording no longer fills up the memory of a phone, and you can pick the debrief while the briefing is still loading.' + (NET ? ' If the link breaks, a recording goes on where it stopped.' : '')] : []),
+  ...(NET ? ['Two people can change the same pilot, mission or list at the same moment, and both changes stay.',
+    'A change by somebody else no longer throws you out of a text box, empties a half-filled form or closes a menu.',
+    'A phone that was asleep or changed networks catches up by itself in a second or two, and half a page fetches itself again.',
+    'Chat: the box empties after sending, and no letters go missing while messages come in.',
+    'If the table stops without warning, what you wrote last is sent again when it is back.',
+    'Many open tabs of the table no longer block each other.',
+    'A player who comes back after an hour away gets the sign-in terminal again. Their own name takes them straight back to where they were.',
+    'The sign-in terminal hums like an old screen. [S] at its foot switches the sound off on that device.'] : [])];
+const LOG = '<summary>Version log</summary><dl><dt>2026.12.24</dt><dd><ul>' + NEW2.map(x => '<li>' + x + '</li>').join('') + '</ul></dd><dt>2026.12.23</dt><dd><ul>' + NEWS.map(x => '<li>' + x + '</li>').join('') + '</ul></dd><dt>2026.12.22</dt>';
 // [original, replacement, fewest, most]
 const L = [
-  [SAVE0, "let SAVED=null;try{SAVED=localStorage.getItem('mercTracker')}catch(e){}\nconst save=()=>{try{const t=JSON.stringify(S);localStorage.setItem('mercTracker',t);SAVED=t;saveWarn(false)}catch(e){saveWarn(true)}};" + SOLO, 0, 1],
+  [SAVE0, "let SAVED=null;try{SAVED=localStorage.getItem('mercTracker')}catch(e){}\nconst save=()=>{try{const t=JSON.stringify(S);localStorage.setItem('mercTracker',t);SAVED=t;saveWarn(false)}catch(e){saveWarn(true)}};" + SOLO + SHAPES, 0, 1],
   ["let flushT=null,flushing=false,again=false;", "let flushT=null,flushing=false,again=false;" + PEND, 0, 1],
   ["all.forEach(baseApply);setLink('live');if(r.resync)", "all.forEach(baseApply);if(PEND)unpend();setLink('live');if(r.resync)", 0, 1],
   ["else{setLink('lost');clearTimeout(flushT);flushT=setTimeout(flush,3000)}}", "else{setLink('lost');stash();clearTimeout(flushT);flushT=setTimeout(flush,3000)}}", 0, 1],
   ["stopTerm();adopt(await api('/api/state'));", "stopTerm();adopt(await api('/api/state'));unstash();", 0, 1],
   ["es.addEventListener('secret',e=>{const d=JSON.parse(e.data);if(ATLAS.secsync)ATLAS.secsync(d.systems);if(d.sync)fullSync().catch(()=>{})});", "es.addEventListener('secret',e=>{const d=JSON.parse(e.data);if(ATLAS.secsync)ATLAS.secsync(d.systems);if(d.sync)fullSync().catch(()=>{})});\n  es.addEventListener('savebad',e=>{const on=!!JSON.parse(e.data).on;let b=document.getElementById('savebad');if(!on){if(b)b.remove();return}if(b)return;b=document.createElement('div');b.id='savebad';b.setAttribute('role','alert');b.textContent='The table cannot save the campaign right now (its disk or storage may be full). It keeps trying. Archive records now, so nothing is lost if it stops.';b.style.cssText='position:sticky;top:0;z-index:9998;background:#5a1010;color:#fff;border:1px solid #ff6b6b;border-radius:8px;padding:10px 12px;margin:0 0 10px;font-weight:600';document.body.prepend(b)});", 0, 1],
+  ["function normalize(){\n  if(!Array.isArray(S.missions))S.missions=[];", SHAPES + "function normalize(){\n  if(!Array.isArray(S.missions))S.missions=[];", 0, 1],
+  ["reconcile(d.state);normalize();", "reconcile(d.state);fixShapes(S);normalize();", 0, 1],
+  ["// an older file without missions leaves the mission log alone\n  S.pilots.forEach(", "// an older file without missions leaves the mission log alone\n  fixShapes(S);S.pilots.forEach(", 0, 1],
   ["function fixMissions(){\n  if(!Array.isArray(S.missions))S.missions=[];", "function fixMissions(){\n  fixShapes(S);", 0, 1],
   ["function go(l,fx){if(l==='pl'&&!curP())l='sys';V.l=l;", "function go(l,fx){if(l==='pl'&&!curP())l='sys';if(l!=='sec'&&!sysBy(V.sys)){V.sys=null;V.pl=null;l='sec'}V.l=l;", 0, 1],
   ["function side(){boPin();let o='',m=curM();\n if(V.l==='sec')", "function side(){boPin();let o='',m=curM();\n if(m&&m.sys&&!(sysBy(m.sys)&&HASP(SNM(m.sys),MPL(m))))o+=`<div class=\"ev l\" style=\"margin-bottom:8px\"><b>Site not on the chart</b> ${E(m.title||'Untitled')} is pinned to ${E(SNM(m.sys))} › ${E(m.pl||'?')}, which is not in this atlas. <a href=\"#\" data-a=\"del\">Remove the pin</a></div>`;\n if(V.l==='sec')", 0, 1],
@@ -79,6 +103,6 @@ const L = [
 ];
 L.forEach(([x, y]) => { s = s.split(y).join(x); });
 if (!UNDO) { L.forEach(([x, y, a, b]) => { const p = s.split(x), n = p.length - 1; if (n < a || n > b) throw new Error(f + ': found ' + n + 'x: ' + x.slice(0, 80)); s = p.join(y); });
-  if (/function saveWarn/.test(s) !== /fixShapes\(S\);/.test(s)) throw new Error(f + ': only half applied');
+  if (!/fixShapes\(S\);/.test(s) || (/function saveWarn/.test(s) === NET)) throw new Error(f + ': only half applied');
   if ([/function unstash/, /if\(PEND\)unpend\(\);setLink/, /'lost'\);stash\(\)/, /\);unstash\(\);/].some(r => r.test(s) !== /let flushT=null/.test(s))) throw new Error(f + ': offline changes only half applied'); }
 fs.writeFileSync(f, s); console.log(f, 'tough', UNDO ? 'taken out' : 'applied', s.length - n0);

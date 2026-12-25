@@ -317,7 +317,7 @@
     ME = d.you; if (!ADOPTED) { ERR = {}; SJ = null; DRKEY = ''; VIEW = ''; PRE = null; PREOPEN = false; JOIN = { id: null, note: '' } } take(d.sidejobs); // ready before the page redraws
     adopt0(d); if (back) { S.tab = 'sidejobs'; render() }
   };
-  const listen = () => { if (es) es.addEventListener('sidejobs', e => { take(JSON.parse(e.data)); if (want) { want = false; S.tab = 'sidejobs' } if (ME) { if (S.tab === 'tools') render0Tabs(); else remoteRender() } }) };
+  const listen = () => { if (es) es.addEventListener('sidejobs', e => { take(JSON.parse(e.data)); if (want) { want = false; S.tab = 'sidejobs' } if (ME) { if (S.tab === 'tools' || S.tab === 'atlas') render0Tabs(); else remoteRender() } }) };
   // On Field Tools a full redraw would disturb the tool in use, so only the tab's counter changes.
   function render0Tabs() {
     const tabs = $('#tabs'), old = [...tabs.children].find(x => x.textContent.startsWith('Local Postings')), hide = !!(ME && SJ && isPlayer() && SJ.show === false);
