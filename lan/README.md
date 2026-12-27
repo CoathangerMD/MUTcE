@@ -1,6 +1,6 @@
 # Mercenary Evaluation: LAN table (1 GM + up to 8 players)
 
-> This is the LAN table edition of the MUTcE tracker, packaged for running your own table. The single-user tracker is `index.html` in the repository root. This edition includes the Star Atlas (3025 to 3067 phases) and table chat. Star and planet survey values derive from the MegaMek/MekHQ planetary-systems data (CC BY-NC-SA 4.0) and Sarna.net.
+> This is the LAN table edition of the MUTcE tracker, packaged for running your own table. The single-user tracker is `index.html` in the repository root. This edition includes the Star Atlas (35 maps from 2750 to 3067) and table chat. Star and planet survey values derive from the MegaMek/MekHQ planetary-systems data (CC BY-NC-SA 4.0) and Sarna.net.
 > Chat and the dice feed go to everyone at the table. Whispers go only to the GM.
 
 
@@ -130,8 +130,17 @@ The table server only answers **403** in two cases: a wrong GM code at sign-in, 
 ## Rules edition (2026 Core or Total Warfare)
 Field Tools has a **RULES** switch: **2026 Core** (default) or **Total Warfare**. It changes the punch and kick modifiers, charge and DFA, PSR modifiers, the fall table and the punch location table. At a table the GM sets it and everyone follows. `RULES-EDITIONS.md` lists every difference and what is still unsettled.
 
+## Intel tab
+The GM writes reports here, each one **GM only** until its *shared* box is ticked. A report's location links to the atlas. On a planet in the Star Atlas the GM can also place markers: a base camp, a supply depot, an enemy position or an explosion. An explosion is a circle that grows with its radius in kilometres; leave the name blank and only the circle shows. A date makes a marker show as destroyed, or an explosion as set off, on the maps from then on. Players see only what is shared. The server keeps intel apart from the rest of the campaign and never sends players the rest.
+
 ## Star Atlas tab
-The **Star Atlas** tab is the in-world stellar atlas. The GM types the campaign date in its toolbar and the map shows what ComStar knew at that point of 3050; players see the same map and sites and cannot edit it. Restart `server.js` after updating so the new mission fields are accepted. The offline page (`single-user/index.html`) has the same atlas.
+The **Star Atlas** tab is the in-world stellar atlas. The GM types the campaign date in its toolbar and the map follows it: 35 maps from the Star League in 2750 to 3067, nearly month by month through the Clan invasion. A date up to July 3049 opens the map from before the invasion, a later one the map with the Clans already in the Periphery. The maps show which Clan really held a world, not what the Inner Sphere had heard. Players see the same map and sites and cannot edit it. Restart `server.js` after updating so the new mission fields are accepted. The offline page (`single-user/index.html`) has the same atlas.
+
+**Deep Periphery**, next to the dates, adds 169 far systems and 16 nebulae: the Hanseatic League, Nueva Castile, the New Delphi Compact, the way stations of the Clans and more. It is off to start with. Everybody switches it for their own screen, and it comes on by itself when you search for a far system or open a mission there. Who runs a Clan station out there is on its card from the day the Clan came. **Homeworlds**, beside it, adds the 47 systems of the Clan homeworlds with their true owners on every map, also before anybody in the Inner Sphere knew of them. Another 286 small systems along the edge of the Inner Sphere are always on the chart: lost colonies of the Star League years, bandit worlds and lone stars. Most far systems have no neighbour within 30 light years, so the travel planner finds few routes out there.
+
+**Travel time and jump route**, under the chart, works out how long a trip takes. Pick where it starts and where it ends (or tap a system and use *Travel from here* and *Travel to here*). It finds the quickest chain of jumps of 30 light years or less, draws it on the chart and lists the trip day by day with dates: the burn to the jump point, every jump and recharge, and the burn in. Everybody at the table can plan their own trip; nobody else sees it.
+
+The rules behind it: DropShips burn at 1 g and turn over half way. The drive charges at each stop for the recharge time on the system's card. Recharge stations shorten that by 75% in Clan hands, 66% if the Star League built them, 40% in the Inner Sphere, and 25% where the system's best world has tech rating D or F. The numbers are one line, `RTOFF`, in the page.
 
 In Operations, a mission's location opens the atlas when you tap it. A pinned site opens on its pin. A typed location such as "Goat Path III", "Mission City" or "Thorn, Goat Path" opens that planet, or the system if the planet is unclear. The GM also gets "Pin a site here" to place the pin on that planet. Players can use these links too; looking changes nothing.
 

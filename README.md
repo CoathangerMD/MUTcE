@@ -2,7 +2,7 @@
 
 A free BattleTech campaign tracker for running a mercenary unit: a live intelligence file the whole table shares.
 
-MUTcE is a campaign tracker for BattleTech, styled as a ComStar intelligence report on your mercenary unit. It keeps every pilot's skills, injuries, pay and kills, and the unit's missions, contracts and finances. It has a combat ledger, dice and field tools for game night, and side jobs between missions that the GM rolls and rules on. Its star atlas covers the whole Inner Sphere from 3025 to 3067, follows the Clan invasion front era by era, and lets you zoom down to individual planets in orbit, with missions pinned where they happened. Use it on your own as a single page, host it on your home network, or put it online so a GM and up to 8 players see every edit, roll and message live.
+MUTcE is a campaign tracker for BattleTech, styled as a ComStar intelligence report on your mercenary unit. It keeps every pilot's skills, injuries, pay and kills, and the unit's missions, contracts and finances. It has a combat ledger, dice and field tools for game night, and side jobs between missions that the GM rolls and rules on. Its star atlas covers the whole Inner Sphere from the Star League in 2750 to 3067, with the Deep Periphery and the Clan homeworlds each one button away. It follows the Clan invasion nearly month by month and lets you zoom down to individual planets in orbit, with missions pinned where they happened. A travel planner finds the jump route between two systems and lays the trip out day by day. The Intel tab holds the GM's reports and puts markers on planets: camps, depots, enemy positions and explosions. Use it on your own as a single page, host it on your home network, or put it online so a GM and up to 8 players see every edit, roll and message live.
 
 ## Single user (just open it)
 Download `index.html` and open it in a browser. Data stays in your browser. Nothing to install.
@@ -28,6 +28,7 @@ between Clan-held systems and the Inner Sphere on the star atlas (it uses Delaun
 again: it replaces its own earlier changes and leaves everything else alone.
 `tools/apply-oldnames.js` and `tools/apply-tough.js` (renamed systems, damaged saves, dropped links) go on last; take them out with `--undo`
 before running another atlas tool on the same page.
+`tools/apply-timeline.js` (the maps from 2750 to 3067) goes on right after `tools/apply-eras.js`. `tools/apply-route.js` (the travel planner), `tools/apply-mapclick.js`, `tools/apply-deep.js` (the Deep Periphery and the homeworlds), `tools/apply-intel.js` (the Intel tab) and `tools/apply-log.js` (the version log) come last of all, in that order.
 
 Star and planet survey values derive from the MegaMek/MekHQ planetary-systems data (CC BY-NC-SA 4.0) and Sarna.net. BattleTech is a trademark of The Topps Company, Inc. This is an unofficial fan project, if you want to repay me for this project help get others into our game.
 
