@@ -16,6 +16,7 @@ Field Tools has one **RULES** switch (above the tool icons): **2026 Core** or **
 | Punch and partial cover | applies | **ignored** (partial cover never applies to an attack on a table with no leg result) | Core 67 |
 | Charge and partial cover | applies | **ignored** (the box is hidden) | Core 67, 79 |
 | Charge damage to target | attacker tons ÷ 10 × hexes moved | **attacker tons ÷ 5 × (target movement modifier + 1)**, counting the move into the target hex | TW 150; Core 79–80 |
+| After a missed charge | attacker moves into the hex left or right of its forward arc; if neither is allowed it stays | **attacker stays in its hex, nobody is displaced** | A Game of Armored Combat rulebook (same charge rules as TW); Core changelog of 30 May 2026, Combat 25; MegaMek cites Core 78 (printed page) |
 | Immobile target (DFA, charge) | comparative modifier uses the target's real Piloting | **counts as Piloting 4** | Core 77 |
 | DFA with target number 13+ | may choose not to attack | **cannot be aborted: it misses and you fall** | Core 80 |
 | After a successful DFA | attacker PSR **+4**, target +2 | **both ’Mechs +2** | TW 62, 150; Core 80, 262 |
@@ -38,6 +39,9 @@ Weapon to-hit, checked line by line in both attack modifier tables (TW 309, Core
 ## Fixed in both editions: the cluster hits table
 
 Five cells in the page's cluster table disagreed with **both** books (which agree with each other). They are corrected whatever the switch says: roll 3 / size 4 is now 2 (was 1); roll 10 / size 3 is now 3 (was 2); roll 11 / size 4, 5 and 6 are now 4, 5 and 6 (were 3, 4 and 5).
+
+
+A prone ’Mech cannot be charged in either book, but it can be the target of a DFA (−2, rear column of the Hit Location Table). Checked against MegaMek’s two rule sets and the A Game of Armored Combat rulebook, not the two PDFs.
 
 ## Not settled (please check at the table)
 

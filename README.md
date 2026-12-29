@@ -28,7 +28,7 @@ between Clan-held systems and the Inner Sphere on the star atlas (it uses Delaun
 again: it replaces its own earlier changes and leaves everything else alone.
 `tools/apply-oldnames.js` and `tools/apply-tough.js` (renamed systems, damaged saves, dropped links) go on last; take them out with `--undo`
 before running another atlas tool on the same page.
-`tools/apply-timeline.js` (the maps from 2750 to 3067) goes on right after `tools/apply-eras.js`. `tools/apply-route.js` (the travel planner), `tools/apply-mapclick.js`, `tools/apply-deep.js` (the Deep Periphery and the homeworlds), `tools/apply-intel.js` (the Intel tab) and `tools/apply-log.js` (the version log) come last of all, in that order.
+`tools/apply-timeline.js` (the maps from 2750 to 3067) goes on right after `tools/apply-eras.js`. `tools/apply-route.js` (the travel planner), `tools/apply-mapclick.js`, `tools/apply-deep.js` (the Deep Periphery and the homeworlds), `tools/apply-intel.js` (the Intel tab) and `tools/apply-log.js` (the version log) come last of all, in that order. `tools/apply-opfold.js` (operations fold up) and then `tools/apply-charge.js` (charge rules) go on last of all and are undone first.
 
 Star and planet survey values derive from the MegaMek/MekHQ planetary-systems data (CC BY-NC-SA 4.0) and Sarna.net. BattleTech is a trademark of The Topps Company, Inc. This is an unofficial fan project, if you want to repay me for this project help get others into our game.
 
