@@ -20,15 +20,11 @@ The LAN table adds **Local Postings**, a board of side jobs between missions tha
 The `online` folder puts the LAN table on the internet with Cloudflare's free Workers plan. It runs the LAN table's own
 `server.js`, so it does everything the LAN table does, behind a private invite link. Setup is in `online/README.md`.
 
-## Updating your own copies
-`tools/apply-standalone.js` brings a single-user page you keep yourself up to date (planet surfaces, compact Field Tools,
-Local Postings): `node tools/apply-standalone.js lan path/to/index.html`. `tools/apply-planets.js` adds just the planet
-surfaces to any page, and `tools/apply-atlas-links.js` makes mission locations open the star atlas. `tools/apply-clan-border.js` draws the red border
-between Clan-held systems and the Inner Sphere on the star atlas (it uses Delaunator, ISC licence, in `tools/`). Each is safe to run
-again: it replaces its own earlier changes and leaves everything else alone.
-`tools/apply-oldnames.js` and `tools/apply-tough.js` (renamed systems, damaged saves, dropped links) go on last; take them out with `--undo`
-before running another atlas tool on the same page.
-`tools/apply-timeline.js` (the maps from 2750 to 3067) goes on right after `tools/apply-eras.js`. `tools/apply-route.js` (the travel planner), `tools/apply-mapclick.js`, `tools/apply-deep.js` (the Deep Periphery and the homeworlds), `tools/apply-intel.js` (the Intel tab) and `tools/apply-log.js` (the version log) come last of all, in that order. `tools/apply-opfold.js` (operations fold up) and then `tools/apply-charge.js` (charge rules) go on last of all and are undone first.
+## Changing MUTcE
+`index.html`, `lan/index.html` and `mutce-lan.zip` are built. Edit the files in `src/` (and `lan/server.js`, `lan/sidejobs.js`, `lan/compact-tools.js`),
+then run `node build.js`. The online table is packed from the `lan` folder when it is deployed. `DEVELOPING.md` explains the layout, the tests and private campaigns.
+
+The scripts that used to patch the finished pages are kept in `archive/patches/`, for copies made before 1.0.
 
 Star and planet survey values derive from the MegaMek/MekHQ planetary-systems data (CC BY-NC-SA 4.0) and Sarna.net. BattleTech is a trademark of The Topps Company, Inc. This is an unofficial fan project, if you want to repay me for this project help get others into our game.
 

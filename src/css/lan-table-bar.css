@@ -1,0 +1,15 @@
+/* ---- LAN table ---- */
+body{padding-bottom:64px}
+body.player #bkd,body.player #rst,body.player #exp,body.player #impb{display:none!important}
+#tablebar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 12px;margin:0 0 10px;background:#06120e;color:#cfeee3;border:1px solid #1f6f5f;border-radius:8px;font:12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+#tablebar .lk{font-weight:700;color:#7fe3c0}#tablebar .lk.bad{color:#ff6b6b}
+#tablebar .chip{white-space:nowrap;opacity:.55}#tablebar .chip.on{opacity:1}#tablebar .chip.me{color:#7fe3c0;font-weight:700}
+#tablebar button{background:#0b2a22;color:#cfeee3;border:1px solid #35c9b0;border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
+#tablebar .sp{flex:1}
+#popw{position:fixed;z-index:130;left:50%;top:24%;transform:translateX(-50%);width:400px;max-width:calc(100vw - 36px);max-height:58vh;overflow:auto;box-sizing:border-box;padding:18px 46px 17px 18px;background:#06120e;border:1px solid #35c9b0;border-left:4px solid #c9a227;box-shadow:0 0 26px rgba(53,201,176,.35),0 0 0 200vmax rgba(0,0,0,.6);color:#e6efe9;font:18px/1.5 ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;cursor:pointer;animation:popin .2s ease-out}
+#popw.long{font-size:15px}#popw .pop-t{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}#popw .pop-x{position:absolute;top:2px;right:2px;width:42px;height:42px;padding:0;background:transparent;border:0;color:#8fa59a;font:20px/1 ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;cursor:pointer}
+@keyframes popin{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}@media (prefers-reduced-motion:reduce){#popw{animation:none}}
+#popb textarea{width:100%;box-sizing:border-box;min-height:96px;background:#0b1f19;color:#cfeee3;border:1px solid #1f6f5f;border-radius:6px;padding:9px;font:16px/1.45 ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;margin:0 0 10px;resize:vertical}
+#popto{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}#popto .popc{margin:0;padding:8px 13px;min-height:40px;border-radius:20px;border-color:#1f6f5f;font-size:14px}#popto .popc.on{background:#35c9b0;color:#06120e;border-color:#35c9b0;font-weight:700}
+.poprow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#popgo{font-weight:700}#popgo,#popshut{margin:0}#popgo:disabled{opacity:.5;cursor:default}#popsay{font-size:13px;color:#e8b84a}
+.popi{border-top:1px solid #134b40;padding:10px 0 8px}.popi-t{white-space:pre-wrap;overflow-wrap:anywhere;max-height:5.6em;overflow:auto;line-height:1.4}.popi-s{display:flex;flex-wrap:wrap;gap:2px 12px;margin:6px 0;font-size:12px;color:#8fb5a8}.popi-s .ok{color:#7fe3c0}.popi-b button{padding:7px 12px;font-size:13px;margin:0 6px 0 0}
