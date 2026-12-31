@@ -116,7 +116,7 @@ async function seat(browser, { base, cookie }, token, empty) {
   p.on('pageerror', e => p.errors.push(e.message));
   p.on('dialog', d => d.accept());
   await p.goto(base + '/');
-  await p.waitForFunction(e => ME && (e || S.pilots.length > 0) && es && es.readyState === 1, empty, { timeout: 30000 });
+  await p.waitForFunction(e => typeof ME !== 'undefined' && ME && (e || S.pilots.length > 0) && es && es.readyState === 1, empty, { timeout: 30000 });
   return p;
 }
 module.exports = { ROOT, PIN, KEY, WR, chromium, sleep, caller, lanTable, onlineTable, seat };
