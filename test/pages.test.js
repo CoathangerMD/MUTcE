@@ -117,3 +117,44 @@ test('the atlas is prepared when it is needed, not with the page', { skip: !chro
   assert.equal(await made(), 1);
   assert.deepEqual(errors, []);
 });
+
+test(
+  'a planet being painted waits while the map is closed, and is finished when it is opened again',
+  {
+    skip: !chromium && 'Playwright is not installed'
+  },
+  async t => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mutce-')),
+      html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'),
+      at = 'secsync: SECSYNC,';
+    assert.equal(html.split(at).length, 2);
+    fs.writeFileSync(path.join(dir, 'index.html'), html.replace(at, at + ' PSURF, V,'));
+    const b = await chromium.launch(),
+      p = await b.newPage(),
+      errors = [];
+    t.after(async () => {
+      await b.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
+    p.on('pageerror', e => errors.push(e.message));
+    await p.goto('file://' + path.join(dir, 'index.html'));
+    const tab = n => p.locator('#tabs button', { hasText: n }).first().click(),
+      ready = () => p.evaluate(() => !!(ATLAS.PSURF.cur(ATLAS.V.sys + '/' + ATLAS.V.pl) || {}).v);
+    await tab('Star Atlas');
+    await p.fill('#at-q', 'Galatea');
+    await p.press('#at-q', 'Enter');
+    await p.locator('[data-enter]').first().click();
+    // open the planet and leave in the same breath, so that hardly any of it is painted
+    await p.locator('#at-sd [data-pr]').first().click();
+    await p.evaluate(() => {
+      document.querySelector('#at-sd [data-enterp]').click();
+      S.tab = 'pers';
+      [...document.querySelectorAll('#tabs button')].find(x => x.textContent.startsWith('Personnel')).click();
+    });
+    await p.waitForTimeout(4000);
+    assert.equal(await ready(), false);
+    await tab('Star Atlas');
+    await p.waitForFunction(() => (ATLAS.PSURF.cur(ATLAS.V.sys + '/' + ATLAS.V.pl) || {}).v, null, { timeout: 20000 });
+    assert.deepEqual(errors, []);
+  }
+);

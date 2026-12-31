@@ -126,9 +126,13 @@ function backup() {
     fs.writeFileSync(path.join(BACKUP_DIR, name), JSON.stringify(DB));
     const files = fs
       .readdirSync(BACKUP_DIR)
-      .filter(f => f.endsWith('.json'))
-      .sort();
-    files.slice(0, Math.max(0, files.length - 30)).forEach(f => fs.unlinkSync(path.join(BACKUP_DIR, f)));
+      .filter(f => /^campaign-\d{8}-\d{4}\.json$/.test(f)) // anything else in the folder is somebody's own
+      .sort()
+      .reverse();
+    oldBackups(
+      files.map(f => ({ id: f, day: f.slice(9, 17) })),
+      30
+    ).forEach(f => fs.unlinkSync(path.join(BACKUP_DIR, f)));
     audioSweep();
   } catch (e) {
     console.error('Backup failed:', e.message);
@@ -560,17 +564,32 @@ function pageNow() {
   return lastPage;
 }
 
+//@include src/server/page-parts.js
 // The page is over 4 MB. Packed it is a quarter of that, which matters on weak Wi-Fi with nine devices, and a device that has this very page already
 // is told so instead of getting it again.
-let PACK = { page: '', gz: null, tag: '' };
-function packed(page) {
-  if (PACK.page !== page)
-    PACK = {
-      page,
-      gz: zlib ? zlib.gzipSync(page, { level: 6 }) : null,
-      tag: crypto.createHash ? 'W/"' + crypto.createHash('sha1').update(page).digest('hex').slice(0, 20) + '"' : ''
-    };
+let PACK = { whole: '', page: null, planets: null, name: '' };
+const pack = (text, type) => ({ text, type, gz: zlib ? zlib.gzipSync(text, { level: 6 }) : null, tag: 'W/"' + fingerprint(text) + '"' });
+function packed(whole) {
+  if (PACK.whole !== whole) {
+    const { page, planets, name } = pageParts(whole);
+    PACK = { whole, page: pack(page, 'text/html'), planets: planets ? pack(planets, 'text/javascript') : null, name };
+  }
   return PACK;
+}
+function sendPacked(req, res, p, cache) {
+  const H = { 'Content-Type': p.type + '; charset=utf-8', 'Cache-Control': cache, Vary: 'Accept-Encoding', ETag: p.tag };
+  if (req.headers['if-none-match'] === p.tag) {
+    res.writeHead(304, H);
+    return res.end();
+  }
+  if (p.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+    H['Content-Encoding'] = 'gzip';
+    H['Content-Length'] = p.gz.length;
+    res.writeHead(200, H);
+    return res.end(p.gz);
+  }
+  res.writeHead(200, H);
+  return res.end(p.text);
 }
 
 // ---------- server ----------
@@ -584,27 +603,18 @@ const server = http.createServer(async (req, res) => {
   }
   const token = req.headers['x-token'] || url.searchParams.get('token') || '';
   try {
-    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+    const planets = PLANETS_NAME.test(url.pathname);
+    if (req.method === 'GET' && (planets || url.pathname === '/' || url.pathname === '/index.html')) {
       const page = pageNow();
       if (!page) {
         res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '3' });
         return res.end('The table page (index.html) cannot be read right now. If you are updating the table, reload in a few seconds.');
       }
-      const p = packed(page),
-        H = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': p.tag ? 'no-cache' : 'no-store', Vary: 'Accept-Encoding' };
-      if (p.tag) H.ETag = p.tag;
-      if (p.tag && req.headers['if-none-match'] === p.tag) {
-        res.writeHead(304, H);
-        return res.end();
-      }
-      if (p.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
-        H['Content-Encoding'] = 'gzip';
-        H['Content-Length'] = p.gz.length;
-        res.writeHead(200, H);
-        return res.end(p.gz);
-      }
-      res.writeHead(200, H);
-      return res.end(page);
+      const p = packed(page);
+      if (!planets) return sendPacked(req, res, p.page, 'no-cache');
+      // A page from just before an update asks for the planets by their old name. It gets those of today, but does not keep them under that name.
+      if (p.planets)
+        return sendPacked(req, res, p.planets, url.pathname === '/' + p.name ? 'private, max-age=31536000, immutable' : 'no-store');
     }
     if (req.method === 'GET' && url.pathname === '/api/lobby') {
       const claimed = new Set(

@@ -19,6 +19,50 @@ async function evening(t, table) {
     assert.match(d, /Local Postings tab/);
     SECRET.forEach(n => assert.ok(!d.includes(n), n));
   });
+  await t.test('sends the planets as a file of their own, which a device keeps', async () => {
+    const get = (p, h) => fetch(base + p, { headers: { ...(cookie ? { Cookie: cookie } : {}), ...h } }),
+      page = await get('/'),
+      html = await page.text(),
+      name = /<script src="(planets-[\w-]+\.js)">/.exec(html)[1];
+    assert.ok(!html.includes('id="planet-data">{'));
+    assert.equal((await get('/', { 'If-None-Match': page.headers.get('etag') })).status, 304);
+    const r = await get('/' + name),
+      js = await r.text(),
+      whole = fs.readFileSync(path.join(ROOT, 'lan/index.html'), 'utf8');
+    assert.match(r.headers.get('cache-control'), /immutable/);
+    assert.match(r.headers.get('content-type'), /javascript/);
+    const w = {};
+    new Function('window', js)(w);
+    assert.ok(whole.includes('id="planet-data">' + w.PLANETS + '</script>'), 'the very same planets');
+    SECRET.forEach(n => assert.ok(!js.includes(n), n));
+    const was = await get('/planets-0-0.js'); // asked for by a page from before an update
+    assert.equal(await was.text(), js);
+    assert.equal(was.headers.get('cache-control'), 'no-store');
+  });
+  await t.test(
+    'a page whose planets did not arrive fetches itself again',
+    { skip: !chromium && 'Playwright is not installed' },
+    async () => {
+      const b = await chromium.launch();
+      try {
+        const c = await b.newContext(),
+          p = await c.newPage(),
+          errors = [];
+        if (cookie) await c.addCookies([{ name: cookie.split('=')[0], value: cookie.split('=')[1], url: base }]);
+        p.on('pageerror', e => errors.push(e.message));
+        let asked = 0;
+        await p.route('**/planets-*', r => (asked++ ? r.continue() : r.abort()));
+        await p.goto(base + '/');
+        await p.waitForFunction(() => window.__whole && window.PLANETS, null, { timeout: 20000 });
+        assert.equal(asked, 2);
+        assert.equal(await p.evaluate(() => sessionStorage.getItem('mutceHalf')), null);
+        assert.ok(await p.evaluate(() => ATLAS.find('Terra') || ATLAS.sn('Terra')));
+        assert.deepEqual(errors, []);
+      } finally {
+        await b.close();
+      }
+    }
+  );
   let gm, pl;
   await t.test('sign in', async () => {
     assert.equal((await call('/api/join', null, { role: 'gm', pin: '0000' })).status, 403);

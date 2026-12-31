@@ -113,20 +113,39 @@ export class Table extends DurableObject {
   // Files the server reads and writes: page files from the build, campaign data from storage.
   async boot() {
     const mem = new Map(Object.entries(FILES)),
-      all = await this.ctx.storage.list(),
-      parts = {};
-    for (const [k, v] of all) {
-      const m = /^c:(.+)#(\d+)$/.exec(k);
-      if (m) (parts[m[1]] = parts[m[1]] || [])[+m[2]] = v;
+      st = this.ctx.storage,
+      saved = new Map([...(await st.list({ prefix: 'f:' }))].map(([k, v]) => [k.slice(2), v.n]));
+    const load = async p => {
+      const a = await st.list({ prefix: 'c:' + p + '#' }),
+        n = saved.get(p) || 0,
+        parts = Array.from({ length: n }, (_, i) => a.get('c:' + p + '#' + i));
+      return n && parts.every(x => x !== undefined) ? parts.join('') : null;
+    };
+    // Two months of backups would fill the memory a table is given. They stay in storage; here is only that they exist.
+    const isBackup = p => p.startsWith('data/backups/');
+    for (const p of saved.keys()) {
+      const s = isBackup(p) ? '' : await load(p);
+      if (s !== null) mem.set(p, s);
     }
-    for (const [k, v] of all)
-      if (k.startsWith('f:')) {
-        const p = k.slice(2),
-          a = parts[p] || [];
-        if (a.length >= v.n) mem.set(p, a.slice(0, v.n).join(''));
+    // Only a campaign that cannot be read needs them: the server then looks for the newest one that can.
+    const DB_AT = 'data/campaign.json';
+    if (saved.has(DB_AT)) {
+      let good = false;
+      try {
+        good = Array.isArray(JSON.parse(mem.get(DB_AT)).state.pilots);
+      } catch (e) {}
+      if (!good) {
+        if (!mem.has(DB_AT)) mem.set(DB_AT, ''); // pieces of it are missing
+        for (const p of [...saved.keys()].filter(isBackup).sort().slice(-10)) mem.set(p, (await load(p)) || '');
       }
-    const st = this.ctx.storage,
-      saved = new Map([...all].filter(([k]) => k.startsWith('f:')).map(([k, v]) => [k.slice(2), v.n]));
+    }
+    this.backups = () =>
+      [...saved.keys()]
+        .filter(isBackup)
+        .map(p => p.slice(13))
+        .sort()
+        .reverse();
+    this.backup = name => load('data/backups/' + name);
     const keep = p => p.startsWith('data/') && !p.endsWith('.tmp');
     const sums = new Map(); // Cloudflare's free plan allows 100,000 written rows a day, so only the pieces that changed are written
     const store = p => {
@@ -171,6 +190,7 @@ export class Table extends DurableObject {
       writeFileSync(p, d) {
         mem.set(p, String(d));
         store(p);
+        if (isBackup(p)) mem.set(p, '');
       },
       renameSync(a, b) {
         if (!mem.has(a)) throw nf(a);
@@ -388,6 +408,22 @@ export class Table extends DurableObject {
   async fetch(request) {
     await this.ready;
     const url = new URL(request.url);
+    if (url.pathname === '/__export' && url.searchParams.has('backups'))
+      return new Response(this.backups().join('\n') + '\n', {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
+      });
+    if (url.pathname === '/__export' && url.searchParams.has('backup')) {
+      const name = url.searchParams.get('backup'),
+        s = this.backups().includes(name) ? await this.backup(name) : null;
+      if (s === null) return new Response('No such backup.', { status: 404 });
+      return new Response(s, {
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Disposition': 'attachment; filename="' + name + '"',
+          'Cache-Control': 'no-store'
+        }
+      });
+    }
     if (url.pathname === '/__export')
       return new Response(JSON.stringify(this.handlerDb()), {
         headers: {

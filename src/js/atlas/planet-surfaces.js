@@ -37,24 +37,40 @@ const PSURF = (() => {
       h = Math.imul(h ^ (h >>> 13), 1274126177);
       return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
     };
+    // Neighbouring points mostly lie in the same cell of the noise, so the corners of the cells used last are kept: painting takes half the time.
+    const CELLS = 2048,
+      at = new Int32Array(CELLS * 3).fill(0x7fffffff),
+      corner = new Float64Array(CELLS * 8);
+    const cell = (xi, yi, zi) => {
+      const n = (Math.imul(xi, 73856093) ^ Math.imul(yi, 19349663) ^ Math.imul(zi, 83492791)) & (CELLS - 1),
+        k = n * 3,
+        o = n * 8;
+      if (at[k] === xi && at[k + 1] === yi && at[k + 2] === zi) return o;
+      at[k] = xi;
+      at[k + 1] = yi;
+      at[k + 2] = zi;
+      for (let i = 0; i < 8; i++) corner[o + i] = h3(xi + (i & 1), yi + ((i >> 1) & 1), zi + (i >> 2));
+      return o;
+    };
     const vn = (x, y, z) => {
       const xi = Math.floor(x),
         yi = Math.floor(y),
         zi = Math.floor(z),
+        o = cell(xi, yi, zi),
         xf = x - xi,
         yf = y - yi,
         zf = z - zi,
         u = xf * xf * (3 - 2 * xf),
         v = yf * yf * (3 - 2 * yf),
         w = zf * zf * (3 - 2 * zf),
-        a = h3(xi, yi, zi),
-        b = h3(xi + 1, yi, zi),
-        c = h3(xi, yi + 1, zi),
-        d = h3(xi + 1, yi + 1, zi),
-        e = h3(xi, yi, zi + 1),
-        f = h3(xi + 1, yi, zi + 1),
-        g = h3(xi, yi + 1, zi + 1),
-        k = h3(xi + 1, yi + 1, zi + 1),
+        a = corner[o],
+        b = corner[o + 1],
+        c = corner[o + 2],
+        d = corner[o + 3],
+        e = corner[o + 4],
+        f = corner[o + 5],
+        g = corner[o + 6],
+        k = corner[o + 7],
         p = a + (b - a) * u,
         q = c + (d - c) * u,
         r = e + (f - e) * u,
@@ -558,6 +574,10 @@ const PSURF = (() => {
       job = { key, g };
       const run = () => {
         if (!job || job.key !== key) return;
+        if (!RUN) {
+          job.go = run; // the map was left; it goes on from here when it is opened again
+          return;
+        }
         const t0 = performance.now();
         while (performance.now() - t0 < 12) {
           if (job.g.next().done) {
@@ -576,6 +596,12 @@ const PSURF = (() => {
   function stop() {
     job = null;
   }
+  function resume() {
+    const go = job && job.go;
+    if (!go) return;
+    job.go = null;
+    setTimeout(go, 0);
+  }
   // a surface that is finished or being painted needs its layout no more
   const cur = k => {
     const e = cache.get(k);
@@ -584,12 +610,14 @@ const PSURF = (() => {
     cache.set(k, e);
     return e;
   };
-  return { build, cur, get, stop, kind, guide, noise, hsh, onready: null };
+  return { build, cur, get, stop, resume, kind, guide, noise, hsh, onready: null };
 })();
 
 /* Draws the globe sharp at the screen's real resolution, with smooth sampling. */
 let GB = null,
   GBK = '',
+  GBS = '', // what is drawn, apart from how far it has turned
+  GBR = 0, // how far that was
   GBT = 0,
   GBF = 0;
 function globeSrc(P) {
@@ -647,27 +675,15 @@ function drawGlobe() {
   }
   const moving = V.spin && !RM,
     D = Math.max(64, Math.min(Math.round(2 * R), moving ? 600 : 1200)),
-    key =
-      T.id +
-      '|' +
-      (T.v || 0) +
-      '|' +
-      T.w +
-      '|' +
-      V.rot.toFixed(4) +
-      '|' +
-      D +
-      '|' +
-      W +
-      'x' +
-      H +
-      '|' +
-      Z.toFixed(3) +
-      '|' +
-      PY().toFixed(1);
+    still = [T.id, T.v || 0, T.w, D, W + 'x' + H, Z.toFixed(3), PY().toFixed(1)].join('|'),
+    key = still + '|' + V.rot.toFixed(4);
   if (key === GBK) return;
+  // On a small screen the globe turns by a third of a pixel at a time. That nobody sees, and it empties a phone's battery.
+  if (moving && GBK && still === GBS && (Math.abs(V.rot - GBR) * 190 * Z * bw) / 800 < 0.6) return;
   if (moving && GBT > 12 && ++GBF & 1) return;
   GBK = key;
+  GBS = still;
+  GBR = V.rot;
   const t0 = performance.now(); // slow device: spin at half the frame rate
   if (!GB || GB.D !== D) {
     const c = document.createElement('canvas');
@@ -699,24 +715,33 @@ function drawGlobe() {
     d = T.d,
     tw = T.w,
     th = T.h,
-    rot = V.rot,
     TAU = 6.283185307;
+  // Turning only moves every point along its row of the surface. Rows and starting points stay the same, so they are worked out once.
+  if (GB.tw !== tw || GB.th !== th) {
+    const n = pos.length;
+    Object.assign(GB, { tw, th, u0: new Float64Array(n), r0: new Int32Array(n), r1: new Int32Array(n), fv: new Float64Array(n) });
+    for (let i = 0; i < n; i++) {
+      const v = Math.max(0, Math.min(th - 1, vv[i] * th - 0.5)),
+        v0 = v | 0;
+      GB.u0[i] = (lam[i] / TAU + 0.5) * tw - 0.5;
+      GB.r0[i] = v0 * tw;
+      GB.r1[i] = (v0 + 1 < th ? v0 + 1 : v0) * tw;
+      GB.fv[i] = v - v0;
+    }
+  }
+  const { u0: from, r0, r1, fv: fvs } = GB,
+    turn = (V.rot / TAU) * tw;
   for (let n = 0; n < pos.length; n++) {
-    let u = ((lam[n] - rot) / TAU + 0.5) * tw - 0.5;
+    let u = from[n] - turn;
     u -= Math.floor(u / tw) * tw;
-    let v = vv[n] * th - 0.5;
-    if (v < 0) v = 0;
-    else if (v > th - 1) v = th - 1;
     const u0 = u | 0,
-      v0 = v | 0,
       fu = u - u0,
-      fv = v - v0,
+      fv = fvs[n],
       u1 = u0 + 1 === tw ? 0 : u0 + 1,
-      v1 = v0 + 1 < th ? v0 + 1 : v0,
-      a = (v0 * tw + u0) * 4,
-      b = (v0 * tw + u1) * 4,
-      c = (v1 * tw + u0) * 4,
-      e = (v1 * tw + u1) * 4,
+      a = (r0[n] + u0) * 4,
+      b = (r0[n] + u1) * 4,
+      c = (r1[n] + u0) * 4,
+      e = (r1[n] + u1) * 4,
       w0 = (1 - fu) * (1 - fv),
       w1 = fu * (1 - fv),
       w2 = (1 - fu) * fv,

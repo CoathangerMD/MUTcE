@@ -10,3 +10,4 @@ const sjKey = me => pkey(me.name); // whose posting it is: a seat goes by its na
 //@include src/server/rules/secrets.js
 //@include src/server/rules/tidy.js
 //@include src/server/rules/merge.js
+//@include src/server/rules/backups.js

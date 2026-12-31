@@ -1,7 +1,7 @@
 /* ===== canon planet data ===== */
 // Planet and star data: MegaMek Data (C) The MegaMek Team, CC BY-NC-SA 4.0 (github.com/MegaMek/mm-data),
 // corrected from Sarna.net (CC BY-NC-SA). Fields with no sourcebook behind them are marked as estimates.
-const MMPL = JSON.parse(document.getElementById('planet-data').textContent), // from page.html
+const MMPL = JSON.parse(window.PLANETS || document.getElementById('planet-data').textContent), // from page.html; a table sends them as a file of their own
   PLA = {};
 /*dp-mm*/ Object.assign(MMPL, /*@data src/data/deep-periphery-planets.json*/, /*@data src/data/small-systems-planets.json*/, /*@data src/data/homeworlds-planets.json*/);
 /*dp-end*/ {

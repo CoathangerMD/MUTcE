@@ -163,7 +163,7 @@ render();feedRender();
 </script>
 <!-- ===== end of intel ===== -->
 <!--@if lan-->
-<script>window.__whole=1;try{sessionStorage.removeItem('mutceHalf')}catch(e){}</script>
+<script>window.__whole=!!(window.PLANETS||document.getElementById('planet-data'));if(window.__whole)try{sessionStorage.removeItem('mutceHalf')}catch(e){}</script>
 <!--@end-->
 </body>
 </html>

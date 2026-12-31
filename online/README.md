@@ -67,7 +67,12 @@ up to 1 GB. They are not part of `/__export` or the rolling backups; **Archive r
 holds them (up to 150 MB of sound), and **Restore records** puts them back.
 
 ## Backups
-The table keeps its own rolling backups, as the LAN table does. To keep a copy yourself, download the whole campaign:
+The table keeps its own rolling backups, as the LAN table does: the newest 30, and the last one of each day of play for 30 days of play.
+This lists them, and with `?backup=NAME-FROM-THE-LIST` instead of `?backups` (and `-o backup.json`) downloads one:
+
+    curl -H "x-table-key: YOUR-TABLE-KEY" -H "x-gm-pin: YOUR-GM-CODE" "https://YOUR-TABLE-ADDRESS/__export?backups"
+
+To keep a copy yourself, download the whole campaign:
 
     curl -H "x-table-key: YOUR-TABLE-KEY" -H "x-gm-pin: YOUR-GM-CODE" -o campaign.json https://YOUR-TABLE-ADDRESS/__export
 

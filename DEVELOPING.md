@@ -29,6 +29,7 @@ in `page.html`), so their order there matters. An `@if` holds whole statements, 
 ## When the star atlas starts
 Loading a page does not prepare the atlas; the first use of `ATLAS` does (`on-demand.js`). So do not touch `ATLAS` in code that runs on every load
 or redraw unless the atlas is really wanted: test `S.tab === 'atlas'` first. The planets are in a data block of their own in `page.html`.
+A table takes that block out and sends it as a file of its own, `planets-….js`, which devices keep (`src/server/page-parts.js`). `lan/index.html` stays whole.
 
 ## Short names in the star atlas
 The atlas is the oldest part and uses short names. These carry most of it:
@@ -62,6 +63,7 @@ needs `npm install` in `online/` first. Without them those tests are skipped and
 | `archive` | archive, purge and restore with a recording, damaged and older files, Local Postings in the single-user page |
 | `rules` | Field Tools against the tables in the books, both editions |
 | `route` | the travel planner, checked against a second search |
+| `backups` | which automatic backups are kept, and that both tables hand them out and fall back on them |
 | `tables` | LAN and online: sign-in, who may see and change what, live edits, export and restore, Local Postings |
 
 `npm run test:save -- path/to/file.json` puts a real campaign through all three versions: a file from Archive records, or a table's

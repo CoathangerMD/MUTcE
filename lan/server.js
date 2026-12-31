@@ -933,6 +933,20 @@ function settle(op, now, ok) {
   }
   delete op.w;
 }
+// Which automatic backups to throw away. The newest few are all kept, for a slip that is noticed at once. Before those, the last one of each day
+// is kept, so that something lost weeks ago can still be found; a day nobody changed anything on has none and does not count.
+const BACKUP_DAYS = 30;
+function oldBackups(all, recent) {
+  // all: [{ id, day }], the newest first
+  const days = new Set();
+  return all
+    .filter((b, i) => {
+      const last = !days.has(b.day) && days.size < BACKUP_DAYS;
+      if (last) days.add(b.day);
+      return i >= recent && !last;
+    })
+    .map(b => b.id);
+}
 const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 // ---------- data ----------
 fs.mkdirSync(BACKUP_DIR, { recursive: true });
@@ -1041,9 +1055,13 @@ function backup() {
     fs.writeFileSync(path.join(BACKUP_DIR, name), JSON.stringify(DB));
     const files = fs
       .readdirSync(BACKUP_DIR)
-      .filter(f => f.endsWith('.json'))
-      .sort();
-    files.slice(0, Math.max(0, files.length - 30)).forEach(f => fs.unlinkSync(path.join(BACKUP_DIR, f)));
+      .filter(f => /^campaign-\d{8}-\d{4}\.json$/.test(f)) // anything else in the folder is somebody's own
+      .sort()
+      .reverse();
+    oldBackups(
+      files.map(f => ({ id: f, day: f.slice(9, 17) })),
+      30
+    ).forEach(f => fs.unlinkSync(path.join(BACKUP_DIR, f)));
     audioSweep();
   } catch (e) {
     console.error('Backup failed:', e.message);
@@ -1475,17 +1493,64 @@ function pageNow() {
   return lastPage;
 }
 
+// The planets are half of the download and hardly ever change, so a table sends them as a file of their own. Its name changes with what is in it:
+// a device keeps the one it has until there are other planets, and an update of the table brings only the rest of the page.
+const PLANETS_NAME = /^\/planets-[\w-]+\.js$/;
+function fingerprint(s) {
+  let a = 0xdeadbeef,
+    b = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (b >>> 0).toString(36) + '-' + (a >>> 0).toString(36);
+}
+// whole page -> { page, planets, name }. A page without the block (one of your own, or an older one) stays as it is.
+function pageParts(whole) {
+  const open = '<script type="application/json" id="planet-data">',
+    a = whole.indexOf(open),
+    z = a < 0 ? -1 : whole.indexOf('</script>', a);
+  if (z < 0) return { page: whole, planets: '', name: '' };
+  // as text, which the browser takes in much faster than a program; the atlas reads it when it is needed
+  const planets =
+      "window.PLANETS='" +
+      whole
+        .slice(a + open.length, z)
+        .replace(/[\\']/g, '\\$&')
+        .replace(/\r/g, '\\r')
+        .replace(/\n/g, '\\n') +
+      "';\n",
+    name = 'planets-' + fingerprint(planets) + '.js';
+  return { page: whole.slice(0, a) + '<script src="' + name + '">' + whole.slice(z), planets, name };
+}
 // The page is over 4 MB. Packed it is a quarter of that, which matters on weak Wi-Fi with nine devices, and a device that has this very page already
 // is told so instead of getting it again.
-let PACK = { page: '', gz: null, tag: '' };
-function packed(page) {
-  if (PACK.page !== page)
-    PACK = {
-      page,
-      gz: zlib ? zlib.gzipSync(page, { level: 6 }) : null,
-      tag: crypto.createHash ? 'W/"' + crypto.createHash('sha1').update(page).digest('hex').slice(0, 20) + '"' : ''
-    };
+let PACK = { whole: '', page: null, planets: null, name: '' };
+const pack = (text, type) => ({ text, type, gz: zlib ? zlib.gzipSync(text, { level: 6 }) : null, tag: 'W/"' + fingerprint(text) + '"' });
+function packed(whole) {
+  if (PACK.whole !== whole) {
+    const { page, planets, name } = pageParts(whole);
+    PACK = { whole, page: pack(page, 'text/html'), planets: planets ? pack(planets, 'text/javascript') : null, name };
+  }
   return PACK;
+}
+function sendPacked(req, res, p, cache) {
+  const H = { 'Content-Type': p.type + '; charset=utf-8', 'Cache-Control': cache, Vary: 'Accept-Encoding', ETag: p.tag };
+  if (req.headers['if-none-match'] === p.tag) {
+    res.writeHead(304, H);
+    return res.end();
+  }
+  if (p.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+    H['Content-Encoding'] = 'gzip';
+    H['Content-Length'] = p.gz.length;
+    res.writeHead(200, H);
+    return res.end(p.gz);
+  }
+  res.writeHead(200, H);
+  return res.end(p.text);
 }
 
 // ---------- server ----------
@@ -1499,27 +1564,18 @@ const server = http.createServer(async (req, res) => {
   }
   const token = req.headers['x-token'] || url.searchParams.get('token') || '';
   try {
-    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+    const planets = PLANETS_NAME.test(url.pathname);
+    if (req.method === 'GET' && (planets || url.pathname === '/' || url.pathname === '/index.html')) {
       const page = pageNow();
       if (!page) {
         res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '3' });
         return res.end('The table page (index.html) cannot be read right now. If you are updating the table, reload in a few seconds.');
       }
-      const p = packed(page),
-        H = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': p.tag ? 'no-cache' : 'no-store', Vary: 'Accept-Encoding' };
-      if (p.tag) H.ETag = p.tag;
-      if (p.tag && req.headers['if-none-match'] === p.tag) {
-        res.writeHead(304, H);
-        return res.end();
-      }
-      if (p.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
-        H['Content-Encoding'] = 'gzip';
-        H['Content-Length'] = p.gz.length;
-        res.writeHead(200, H);
-        return res.end(p.gz);
-      }
-      res.writeHead(200, H);
-      return res.end(page);
+      const p = packed(page);
+      if (!planets) return sendPacked(req, res, p.page, 'no-cache');
+      // A page from just before an update asks for the planets by their old name. It gets those of today, but does not keep them under that name.
+      if (p.planets)
+        return sendPacked(req, res, p.planets, url.pathname === '/' + p.name ? 'private, max-age=31536000, immutable' : 'no-store');
     }
     if (req.method === 'GET' && url.pathname === '/api/lobby') {
       const claimed = new Set(

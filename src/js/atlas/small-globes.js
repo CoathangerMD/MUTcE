@@ -27,6 +27,7 @@ function PIC(sys, P, r) {
 }
 function PICSTEP() {
   PICT = 0;
+  if (!RUN) return; // the map was left; opening it again goes on
   if (V.l !== 'sys' && V.l !== 'pl') PICQ = [];
   else PICQ = PICQ.filter(q => q.sys === V.sys);
   const q = PICQ[0];

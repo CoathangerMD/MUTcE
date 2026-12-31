@@ -214,7 +214,9 @@ function buildPrivate(dir) {
   }
   return { files, odd };
 }
-module.exports = { build, buildPrivate, buildPage, buildServer, render, zip, unzip };
+// The page as a table sends it: the planets apart. For a server that has files on Cloudflare instead of lan/server.js to do it.
+const pageParts = new Function(fs.readFileSync(at('src/server/page-parts.js'), 'utf8') + '\nreturn pageParts;')();
+module.exports = { build, buildPrivate, buildPage, buildServer, pageParts, render, zip, unzip };
 
 if (require.main === module && process.argv.includes('--private')) {
   try {

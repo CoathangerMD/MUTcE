@@ -13,6 +13,10 @@ let chromium = null;
 try {
   chromium = require('playwright').chromium;
 } catch (e) {}
+let sqlite = null;
+try {
+  sqlite = process.getBuiltinModule('node:sqlite');
+} catch (e) {}
 const freePort = () =>
   new Promise(ok => {
     const s = net.createServer().listen(0, '127.0.0.1', () => {
@@ -80,23 +84,29 @@ async function lanTable(t, campaign) {
   await up(base, c, log);
   return { base, cookie: '', log };
 }
-async function onlineTable(t) {
+// lan: another LAN folder to build it from; dir: storage of a table that ran before
+async function onlineTable(t, { lan, dir: given } = {}) {
   const port = await freePort(),
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mutce-'));
+    dir = given || fs.mkdtempSync(path.join(os.tmpdir(), 'mutce-'));
   const [c, log] = run(
     process.execPath,
     [WR, 'dev', '--port', String(port), '--ip', '127.0.0.1', '--persist-to', dir, '--var', 'GM_PIN:' + PIN, '--var', 'TABLE_KEY:' + KEY],
-    { cwd: path.join(ROOT, 'online'), env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } }
+    { cwd: path.join(ROOT, 'online'), env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', ...(lan ? { MUTCE_LAN: lan } : {}) } }
   );
-  t.after(async () => {
+  const stop = async () => {
+    if (c.exitCode !== null || c.signalCode) return;
+    const gone = new Promise(r => c.once('exit', r));
     c.kill('SIGINT');
-    await Promise.race([new Promise(r => c.once('exit', r)), sleep(5000).then(() => c.kill('SIGKILL'))]);
-    fs.rmSync(dir, { recursive: true, force: true });
+    await Promise.race([gone, sleep(5000).then(() => c.kill('SIGKILL'))]);
+  };
+  t.after(async () => {
+    await stop();
+    if (!given) fs.rmSync(dir, { recursive: true, force: true });
   });
   const base = 'http://127.0.0.1:' + port;
   await up(base, c, log);
   const j = await fetch(base + '/join/' + KEY, { redirect: 'manual' });
-  return { base, cookie: (j.headers.get('set-cookie') || '').split(';')[0], joined: j.status, log };
+  return { base, cookie: (j.headers.get('set-cookie') || '').split(';')[0], joined: j.status, log, stop };
 }
 // A signed-in page at a table, once the campaign is there and live updates run.
 async function seat(browser, { base, cookie }, token, empty) {
@@ -121,4 +131,4 @@ async function seat(browser, { base, cookie }, token, empty) {
   });
   return p;
 }
-module.exports = { ROOT, PIN, KEY, WR, chromium, sleep, caller, lanTable, onlineTable, seat };
+module.exports = { ROOT, PIN, KEY, WR, chromium, sleep, caller, lanTable, onlineTable, seat, sqlite };

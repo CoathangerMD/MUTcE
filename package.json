@@ -8,7 +8,7 @@
     "build": "node build.js",
     "check": "node build.js --check",
     "format": "npx --yes -p prettier@3 node format.js",
-    "test": "node build.js --check && node --test test/build.test.js test/pages.test.js test/archive.test.js test/rules.test.js test/route.test.js test/tables.test.js",
+    "test": "node build.js --check && node --test test/build.test.js test/pages.test.js test/archive.test.js test/rules.test.js test/route.test.js test/backups.test.js test/tables.test.js",
     "test:save": "node test/save.js"
   }
 }

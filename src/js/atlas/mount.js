@@ -16,6 +16,8 @@ return {
     }
     applyFollow();
     RUN = true;
+    PSURF.resume();
+    if (PICQ.length && !PICT) PICT = setTimeout(PICSTEP, 30);
     last = 0;
     {
       const was = V.add;

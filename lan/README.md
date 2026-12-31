@@ -48,7 +48,8 @@ target and so on) stay personal to each device.
 
 ## Your data
 - Saved automatically to `data/campaign.json`. A timestamped backup goes to `data/backups/` every
-  10 minutes when something changed (the newest 30 are kept).
+  10 minutes when something changed. The newest 30 are kept, and from before those the last one of each day of play, for 30 days of play.
+- To go back to one of them: stop the server, keep a copy of `data/campaign.json`, put the backup in its place under that name, and start the server.
 - **Archive records** (GM only) still downloads a JSON file. **Restore records** loads one into the
   shared campaign for everyone.
 - To start over: stop the server and delete the `data` folder, or use the purge button as GM.
