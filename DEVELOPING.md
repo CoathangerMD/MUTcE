@@ -30,6 +30,18 @@ The Local Postings rules exist twice, in `lan/server.js` and in `src/js/solo/pos
 `npm test` checks that the built files are up to date, then tests the pages and both tables. Browser tests need Playwright; the online table
 needs `npm install` in `online/` first. Without them those tests are skipped and say so.
 
+| Test | What it covers |
+|---|---|
+| `build` | the build, the zip, the private build |
+| `pages` | the single-user page: every tab, a reload |
+| `archive` | archive, purge and restore with a recording, damaged and older files, Local Postings in the single-user page |
+| `rules` | Field Tools against the tables in the books, both editions |
+| `route` | the travel planner, checked against a second search |
+| `tables` | LAN and online: sign-in, who may see and change what, live edits, export and restore, Local Postings |
+
+`npm run test:save -- path/to/file.json` puts a real campaign through all three versions: a file from Archive records, or a table's
+`campaign.json`. It works on copies and changes nothing in the file. **Do not commit campaign files: this repository is public.**
+
 ## A private campaign
 Keep it in a folder **outside** this repository, with only the files that differ, at the same paths:
 
