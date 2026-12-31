@@ -1,0 +1,23 @@
+{
+"Luna":["0.17","−173°C (night), 117°C (day)","Airless rocky moon","Settled since the first years of spaceflight. Tycho City lies under a dome."],
+"Phobos":["Under 0.01","About −40°C","Small captured asteroid"],
+"Deimos":["Under 0.01","About −40°C","Small captured asteroid"],
+"Io":["0.18","About −130°C, far hotter at the vents","Volcanic moon","The most volcanically active body in the system."],
+"Europa":["0.13","About −160°C","Icy moon","An ice shell over a deep ocean."],
+"Ganymede":["0.15","About −163°C","Icy moon","The largest moon in the system."],
+"Callisto":["0.13","About −139°C","Icy, cratered moon"],
+"Titan":["0.14","About −179°C","Moon with a thick atmosphere","Methane lakes, swamps and rain under an orange haze. Saipan, a fortress city under one roof, stands on the surface. Home of the Titan shipyards.","High (nitrogen and methane, unbreathable)"],
+"Enceladus":["0.01","About −198°C","Icy moon","Water vents from cracks near the south pole."],
+"Tethys":["0.01","About −187°C","Icy moon"],
+"Dione":["0.02","About −186°C","Icy moon"],
+"Rhea":["0.03","About −197°C","Icy, cratered moon"],
+"Iapetus":["0.02","About −143°C","Icy moon","One side is dark as coal, the other bright."],
+"Mimas":["Under 0.01","About −209°C","Icy, cratered moon"],
+"Miranda":["Under 0.01","About −213°C","Icy moon"],
+"Ariel":["0.03","About −213°C","Icy moon"],
+"Umbriel":["0.02","About −198°C","Icy, cratered moon"],
+"Titania":["0.04","About −203°C","Icy, cratered moon"],
+"Oberon":["0.04","About −203°C","Icy, cratered moon"],
+"Triton":["0.08","About −235°C","Icy moon","Circles Neptune backwards.","Trace (nitrogen, unbreathable)"],
+"Charon":["0.03","About −220°C","Icy moon","Charon and Pluto always show each other the same face."]
+}

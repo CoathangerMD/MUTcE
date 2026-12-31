@@ -21,7 +21,7 @@ The `online` folder puts the LAN table on the internet with Cloudflare's free Wo
 `server.js`, so it does everything the LAN table does, behind a private invite link. Setup is in `online/README.md`.
 
 ## Changing MUTcE
-`index.html`, `lan/index.html` and `mutce-lan.zip` are built. Edit the files in `src/` (and `lan/server.js`, `lan/sidejobs.js`, `lan/compact-tools.js`),
+`index.html`, `lan/index.html`, `lan/server.js` and `mutce-lan.zip` are built. Edit the files in `src/` (and `lan/sidejobs.js`, `lan/compact-tools.js`),
 then run `node build.js`. The online table is packed from the `lan` folder when it is deployed. `DEVELOPING.md` explains the layout, the tests and private campaigns.
 
 The scripts that used to patch the finished pages are kept in `archive/patches/`, for copies made before 1.0.

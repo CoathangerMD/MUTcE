@@ -4,3 +4,4 @@ lan/index.html -diff linguist-generated
 *.zip binary
 *.webp binary
 *.jpg binary
+lan/server.js linguist-generated

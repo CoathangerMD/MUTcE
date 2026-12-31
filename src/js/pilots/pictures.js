@@ -1,8 +1,9 @@
-let _npc=0;
-function noPic(lbl){
-  if(lbl)return h('span',{textContent:'No '+lbl});
-  const k=++_npc,t=document.createElement('template');
-  t.innerHTML=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='xMidYMid slice' role='img' aria-label='File not found'>
+let _npc = 0;
+function noPic(lbl) {
+  if (lbl) return h('span', { textContent: 'No ' + lbl });
+  const k = ++_npc,
+    t = document.createElement('template');
+  t.innerHTML = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='xMidYMid slice' role='img' aria-label='File not found'>
 <defs>
 <filter id='ns${k}' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'><animate attributeName='seed' values='1;5;2;8;3;7;4;6' dur='0.5s' repeatCount='indefinite' calcMode='discrete'/></feTurbulence><feColorMatrix type='matrix' values='0.4 0.4 0.4 0 0 0.4 0.4 0.4 0 0 0.4 0.4 0.4 0 0 0 0 0 0 0.24'/></filter>
 <pattern id='sl${k}' width='100' height='3' patternUnits='userSpaceOnUse'><rect width='100' height='1' fill='#000' opacity='0.4'/></pattern>
@@ -20,21 +21,49 @@ function noPic(lbl){
 </svg>`;
   return t.content.firstElementChild;
 }
-function picBox(p,lbl){
-  const inp=h('input',{type:'file',accept:'image/*',hidden:true});
-  const view=h('div',{class:'pic'}),up=h('button',{}),rm=h('button',{class:'danger',textContent:'Remove'});
-  const sync=()=>{view.textContent='';view.append(p.pic?h('img',{src:p.pic,alt:lbl?('Company '+lbl):(p.name||'Pilot')+' portrait'}):noPic(lbl));up.textContent=p.pic?'Change':'Add '+(lbl||'picture');rm.hidden=!p.pic};
-  inp.addEventListener('change',()=>{
-    const f=inp.files[0];inp.value='';if(!f||!f.type.startsWith('image/'))return;
-    const fr=new FileReader();
-    fr.onload=()=>{const im=new Image();im.onload=()=>{
-      const k=Math.min(1,320/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*k),ht=Math.round(im.naturalHeight*k);
-      const c=document.createElement('canvas');c.width=w;c.height=ht;c.getContext('2d').drawImage(im,0,0,w,ht);
-      let d=c.toDataURL('image/webp',0.85);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/jpeg',0.85);p.pic=d;save();sync()};im.src=fr.result};
-    fr.readAsDataURL(f)});
-  up.addEventListener('click',()=>inp.click());
-  rm.addEventListener('click',()=>{p.pic='';save();sync()});
+function picBox(p, lbl) {
+  const inp = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  const view = h('div', { class: 'pic' }),
+    up = h('button', {}),
+    rm = h('button', { class: 'danger', textContent: 'Remove' });
+  const sync = () => {
+    view.textContent = '';
+    view.append(p.pic ? h('img', { src: p.pic, alt: lbl ? 'Company ' + lbl : (p.name || 'Pilot') + ' portrait' }) : noPic(lbl));
+    up.textContent = p.pic ? 'Change' : 'Add ' + (lbl || 'picture');
+    rm.hidden = !p.pic;
+  };
+  inp.addEventListener('change', () => {
+    const f = inp.files[0];
+    inp.value = '';
+    if (!f || !f.type.startsWith('image/')) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 320 / Math.max(im.naturalWidth, im.naturalHeight)),
+          w = Math.round(im.naturalWidth * k),
+          ht = Math.round(im.naturalHeight * k);
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = ht;
+        c.getContext('2d').drawImage(im, 0, 0, w, ht);
+        let d = c.toDataURL('image/webp', 0.85);
+        if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/jpeg', 0.85);
+        p.pic = d;
+        save();
+        sync();
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(f);
+  });
+  up.addEventListener('click', () => inp.click());
+  rm.addEventListener('click', () => {
+    p.pic = '';
+    save();
+    sync();
+  });
   sync();
-  if(typeof isPlayer==='function'&&isPlayer()&&!lbl)return h('div',{class:'pw'},view); // only the GM adds or changes pilot pictures
-  return h('div',{class:'pw'},view,h('div',{class:'row',style:'gap:6px'},up,rm),inp);
+  if (typeof isPlayer === 'function' && isPlayer() && !lbl) return h('div', { class: 'pw' }, view); // only the GM adds or changes pilot pictures
+  return h('div', { class: 'pw' }, view, h('div', { class: 'row', style: 'gap:6px' }, up, rm), inp);
 }

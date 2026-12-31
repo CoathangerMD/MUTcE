@@ -85,6 +85,8 @@
 <!--@include src/js/tools/cluster.js-->
 <!--@include src/js/core/import-export.js-->
 <!--@include src/js/core/redraw.js-->
+// The star atlas keeps its names to itself: everything up to mount.js is one function.
+const ATLAS = (() => {
 <!--@include src/js/atlas/systems.js-->
 <!--@include src/js/atlas/planets-hand-made.js-->
 <!--@include src/js/atlas/map-pictures.js-->
@@ -93,9 +95,11 @@
 <!--@include src/js/atlas/small-globes.js-->
 <!--@include src/js/atlas/planet-surfaces.js-->
 <!--@include src/js/atlas/secret-systems.js-->
+(() => {
 <!--@include src/js/atlas/survey-notes.js-->
 <!--@include src/js/atlas/planet-generator.js-->
 <!--@include src/js/atlas/sol.js-->
+})();
 <!--@include src/js/atlas/view-state.js-->
 <!--@include src/js/atlas/ownership.js-->
 <!--@include src/js/atlas/intel-hooks.js-->
@@ -116,6 +120,7 @@
 <!--@include src/js/atlas/side-panel.js-->
 <!--@include src/js/atlas/mission-links.js-->
 <!--@include src/js/atlas/mount.js-->
+})();
 <!--@if solo-->
 render();feedRender();
 </script>
@@ -126,8 +131,6 @@ render();feedRender();
 </script>
 <script>
 <!--@include src/js/solo/postings-store.js-->
-<!--@include src/js/solo/postings-rules.js-->
-<!--@include src/js/solo/postings-api.js-->
 </script>
 <script>
 <!--@include lan/sidejobs.js-->

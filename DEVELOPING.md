@@ -5,7 +5,7 @@ One source, three versions. Nothing to install for a build; Node 18 or newer for
 | Version | Comes from | Built by |
 |---|---|---|
 | Single user: `index.html` | `src/` + `lan/sidejobs.js`, `lan/compact-tools.js` | `node build.js` |
-| LAN table: `lan/index.html`, `mutce-lan.zip` | `src/` + the rest of `lan/` | `node build.js` |
+| LAN table: `lan/index.html`, `lan/server.js`, `mutce-lan.zip` | `src/` + the rest of `lan/` | `node build.js` |
 | Online table (Cloudflare) | the finished `lan/` folder + `online/worker.js` | `online/build.js`, run by `wrangler deploy` |
 
 Commit the built files together with the source: people download them from the repository.
@@ -16,12 +16,33 @@ Commit the built files together with the source: people download them from the r
 - `src/js/solo`: single user only (saving in the browser, Local Postings without a server).
 - `src/js/lan`: LAN and online only (syncing, chat, seats, sign-in).
 - `src/data`: star systems, owners, planets, routes, one entry per line. `src/data/maps`: the pictures.
-- `lan/server.js`: the table server, for LAN and online alike.
+- `src/server/lan.js`: the table server, for LAN and online alike: files, connections, requests. It becomes `lan/server.js`; do not edit that one.
+- `src/server/rules`: what a value may look like and who may see and change what. One copy for every version: the server includes all of it, the
+  single-user page the Local Postings part. A server of your own can include it too.
+- `src/js/vendor`: code by others, used as it comes.
 
-The scripts are pieces of one long script, not modules. The files in `src/js/atlas` together form a single function (it opens in `systems.js`
-and closes in `mount.js`), so their order in `page.html` matters.
+The scripts are pieces of one long script, not modules. The files in `src/js/atlas` together form a single function (it opens and closes
+in `page.html`), so their order there matters. An `@if` holds whole statements, so every file can be read, and laid out, by itself.
 
-The Local Postings rules exist twice, in `lan/server.js` and in `src/js/solo/postings-rules.js`. They differ in places, so change both.
+`npm run format` lays the code out with Prettier. Run it before a commit, then build.
+
+## Short names in the star atlas
+The atlas is the oldest part and uses short names. These carry most of it:
+
+| Name | What it is |
+|---|---|
+| `V` | what is on screen: level, system, planet, era. Explained in `view-state.js` |
+| `SYS`, `sysBy(name)` | all systems; one of them. In a system: `n` name, `lb` name shown, `x` `y` light-years, `sx` `sy` on the chart, `sp` spectral class, `rc` recharge time, `nb` neighbours within a jump, `o` owner per era, `rg` region |
+| `PL`, `plOf(name)` | planets by system; those of one system that exist in the era shown. In a planet: `n` name, `pos` orbit, `ty` type, `g` gravity, `at` air, `tp` temperature, `mo` moons, `stn` a station, `mof` moon of, `sat` in orbit around |
+| `PHASES`, `phaseFor(date)` | the eras; the one a date falls in |
+| `FAC`, `own(system)` | houses and clans, name and colour; who holds a system in the era shown |
+| `LBN`, `SNM`, `MPL` | the name to show for a system; its present name if it was renamed; the planet a mission is on |
+| `HID(system)` | hidden from this player. Always false on the single-user page |
+| `curM`, `curP`, `mc` | the mission picked, the planet open, how many missions a place has |
+| `ROOT`, `M`, `$`, `E` | the atlas element, its SVG, a lookup inside it, escaping for HTML |
+| `vb`, `SB`, `PZ` | what part of the chart, of a system and of a planet is in view |
+| `go`, `draw`, `side`, `crumb`, `chrome` | change level; redraw the picture, the side panel, the path at the top, the buttons |
+| `RT…`, `TL…`, `NEB…`, `ST…`, `SEC…` | travel planner, timeline, nebulae, stations, hidden systems |
 
 ## Directives
 `//@if solo`, `//@if lan`, `//@else`, `//@end`, `//@include file` and, inside a line, `/*@data file*/`. They are described at the top of `build.js`.

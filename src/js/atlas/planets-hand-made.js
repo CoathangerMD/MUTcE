@@ -1,17 +1,41 @@
-const SEA='#2a6fb0',GRY='#8f959a';
-const U=(n,p)=>({n,pos:p,u:1});
-const PL={
-'Melville':[{n:'Melville I',pos:1,sz:7,L:'#b8562c',w:0,mo:[],ty:'Scorched airless rock',g:'0.38',at:'Trace metal-vapour exosphere, effectively vacuum',tp:'About 480°C dayside',cond:'Sun-blasted basalt plains and deep crater floors.',hab:'None.',use:'A heat-shielded observation post, or nothing at all.'},{n:'Melville II',pos:2,sz:9,L:'#c9a46a',w:0,mo:[],ty:'Arid rocky world with a thin atmosphere',g:'0.81',at:'Thin carbon dioxide, unbreathable',tp:'About 85°C by day, −10°C by night',cond:'Dry rift valleys and dune seas under fierce midday winds.',hab:'Marginal, in sealed habitats only.',use:'Landing-zone cover far from anyone’s sensors.'},{n:'Melville III',pos:3,sz:12,map:1,L:'#7fb06a',w:50,mo:[],ty:'Temperate terrestrial world',g:'0.98',at:'Standard (breathable)',tp:'18°C temperate',li:'Mammal',pp:'No civilian population on file',hab:'Fully habitable. The old Republic-era settlements stand empty.',mark:'Habitable · Veil Rider site',note:'Former Rim Worlds Republic colony in the Apollo Province. ROM holds only the old Republic-era survey. Operation Veil Rider, a Lyran anti-piracy operation, ended here in disaster in 3049.'},{n:'Melville IV',pos:4,sz:8,L:'#a9805f',w:0,mo:[],ty:'Cold desert world',g:'0.52',at:'0.1 atm carbon dioxide, unbreathable',tp:'About −30°C average',cond:'Rust-red plains, dry canyons and old mining cuts.',hab:'Hostile; domes only.',use:'Old mining cuts that make good hides.'},{n:'Melville V',pos:5,sz:17,gas:1,L:'#d2a56a',w:0,mo:[],ty:'Banded gas giant',g:'About 2.2 (at the 1-bar level)',at:'Hydrogen and helium',tp:'About −110°C at the cloud tops',cond:'Strong jet streams and heavy radiation belts.',hab:'None; no solid surface.',use:'Fuel skimming target.'}],
-'Goat Path':[{n:'Goat Path',pos:0,mark:'Habitable world',L:'#8a7f70',w:25,mo:[],ty:'Rugged mountainous terrestrial world',at:'Breathable',cond:'Broken rocky terrain; conventional vehicles are unusable.',hpg:'Yes (class not recorded)',loc:[['Thorn','regional capital with a spaceport, south of the Talon Mountains'],['Talon Mountains','']],note:'Rocky terrain rules out conventional vehicles; combat and transport use aircraft or bipedal machines.'}],
-'Hot Springs':[{n:'Hot Springs IV',pos:4,mark:'Habitable world',L:'#4a4642',w:60,mo:['Buckstone'],g:'1.0',at:'Standard (breathable)',tp:'45°C warm-temperate',li:'Mammal',lm:['Silver Springs','Manta Springs'],cap:'Boulder (Manta Springs)',hpg:'B',jp:'7.01 days',loc:[['Lucas Mountain Range','western Silver Springs'],['Mission City','']],note:'Tectonically active; both continents carry active volcanoes. Silver Springs lies under black ash and Manta Springs holds most of the cities.'}],
-'Malibu':[{n:'Malibu',pos:0,hedge:1,mark:'Habitable world',L:'#a8a06a',w:55,mo:[],ty:'Warm temperate terrestrial world',at:'Breathable',cond:'Warm temperate climate under an F-class primary.',cap:'Malibu City',hpg:'A',note:'Former Rim Worlds “hedgehog” fortress world.'}],
-'Beta VII':[{n:'Beta VII',pos:7,hedge:1,mark:'Habitable world',L:'#4f7a4a',w:50,mo:[],ty:'Temperate forested world',at:'Breathable',cond:'Cool temperate climate with extensive woodland.',note:'Former Rim Worlds “hedgehog” fortress world.'}],
-'Kookens Pleasure Pit':[{n:'Kookens Pleasure Pit IV',pos:4,mark:'Habitable world',L:'#b79a5e',w:43,mo:['Joy'],g:'1.0',at:'Standard (breathable)',tp:'30°C arid',li:'Mammal',hpg:'B',jp:'7.47 days',note:'Rest-and-recreation world with regulated “pleasure industries”. A ComStar precentor oversees the HPG.'}],
-'Waldorff':[{n:'Waldorff II',pos:2,mark:'Habitable world',L:'#6f8a4a',w:69,mo:['Nikola'],g:'0.97',at:'Standard (breathable)',tp:'28°C temperate',li:'Plants',hpg:'B',jp:'10.43 days',note:'Records disagree on whether Waldorff II or V is the inhabited world, so both are listed.'},{n:'Waldorff V',pos:5,mark:'Habitable world',L:'#6f8a4a',w:40,mo:['Statler'],g:'0.92',at:'Standard (breathable)',tp:'30°C temperate',li:'Reptiles',lm:['Mackenssen','Wells','Brigallo','Rentax'],cap:'Waldorff City (Mackenssen)',hpg:'B',jp:'9.75 days',loc:[['Valenti','city'],['Daemon','desolate city'],['Viper Valley','']]}],
-'Roadside':[{n:'Roadside III',pos:3,mark:'Habitable world',L:'#8aa04f',w:40,mo:['Truk'],g:'1.0',at:'Standard (breathable)',tp:'40°C warm-temperate',li:'Mammal',lm:['Columbine'],cap:'Claremont',hpg:'B',jp:'2.96 days',loc:[['Dehl','city']],note:'Agricultural world; two-thirds of Columbine is farmland and ranches.'}],
-'Butler':[{n:'Butler III',pos:3,mark:'Habitable world',L:'#7f9a55',w:49,mo:['Valet'],g:'1.02',at:'Standard (breathable)',tp:'37°C warm-temperate',li:'Birds',lm:['Jenkins','Marlybone','Smithfield'],cap:'Newton (Smithfield)',hpg:'B',jp:'2.96 days',loc:[['Omega Plain','Winfield–Mattlov duel, May 3050'],['Gaspar','city']]}],
-'Alyina':[{n:'Alyina I',pos:1,mark:'Habitable world',L:'#5f8f6a',w:80,mo:[],g:'0.91',at:'High (breathable)',tp:'34°C warm-temperate',li:'Mammals',lm:['Noida','Hapur','Gurugram','Palwal','Jewar','Aligahr','Soron','Cinque Terre','Monterosso'],cap:'New Delhi',hpg:'A',jp:'4.85 days'},{n:'Alyina II',pos:2,sz:7,L:'#8a6a52',w:0,mo:[],ty:'Scorched airless rock',g:'0.41',at:'Trace exosphere, effectively vacuum',tp:'About 210°C dayside',cond:'Cratered, tidally slowed, with razor-edged ridges.',hab:'None.',use:'A mining and observation site for anyone willing to work under heat shielding.'},{n:'Alyina III',pos:3,sz:9,L:'#c28a4a',w:0,mo:[],ty:'Dust-choked desert world',g:'0.88',at:'Thin, dust-laden, unbreathable',tp:'60°C by day, −30°C by night',cond:'Planet-wide dust storms for most of the year.',hab:'Marginal, in sealed habitats only.',use:'Dust cover hides landing zones and ground movement.'},{n:'Alyina IV',pos:4,sz:16,gas:1,L:'#d9b27a',w:0,mo:[],ty:'Banded gas giant',g:'About 1.9 (at the 1-bar level)',at:'Hydrogen and helium',tp:'About −90°C at the cloud tops',cond:'Fast jet streams, lightning and moderate radiation belts.',hab:'None; no solid surface.',use:'Fuel skimming target.'},{n:'Alyina V',pos:5,sz:13,gas:1,L:'#7fb7c9',w:0,mo:[],ty:'Pale ice giant',g:'1.05',at:'Hydrogen, helium and methane',tp:'About −175°C',cond:'Eerily calm upper atmosphere broken by vast, slow storms.',hab:'None.',use:'Volatile mining by unmanned scoops only.'},{n:'Alyina VI',pos:6,sz:6,L:'#c9d4dc',w:0,mo:[],ty:'Frozen rocky dwarf',g:'0.22',at:'Thin nitrogen frost',tp:'About −220°C',cond:'Wind-scoured nitrogen ice plains with ice-geyser vents.',hab:'Hostile.',use:'A sensor post or hideaway at the system’s cold edge.'}]};
-Object.values(PL).forEach(a=>a.forEach(p=>{p.doc=!p.u}));
-const GEN=/*@data src/data/corridor-planets.json*/,GENSTAR={"Goat Path":["G2V","183 h"],"Hot Springs":["G6V","187 h"],"Malibu":["F5V","178 h"],"Beta VII":["B5V","151 h"],"Kookens Pleasure Pit":["G5V","186 h"],"Roadside":["M1V","202 h"],"Butler":["M1V","202 h"],"Pasig":["G8V","189 h"],"Blue Hole":["K7V","198 h"],"Golandrinas":["M7V","208 h"],"Black Earth":["F5V","172 h"],"Biegga":["K3V","194 h"],"Derf":["G2V","183 h"]},GENPOS={"Goat Path": 5, "Malibu": 3};
-Object.entries(GEN).forEach(([k,a])=>{a.forEach(p=>p.doc=true);const e=PL[k]||[];e.forEach(p=>{if(!p.pos&&GENPOS[k])p.pos=GENPOS[k]});PL[k]=[...e,...a].sort((x,y)=>x.pos-y.pos)});
-Object.entries(GENSTAR).forEach(([n,a])=>{const s=SYS.find(q=>q.n===n);if(s&&(!s.sp||s.sp.length<3||a[1].length&&['Pasig','Blue Hole','Golandrinas','Black Earth'].includes(n))){s.sp=a[0];if(!s.rc||['Pasig','Blue Hole','Golandrinas','Black Earth'].includes(n))s.rc=a[1]}});
+const SEA = '#2a6fb0',
+  GRY = '#8f959a';
+const U = (n, p) => ({ n, pos: p, u: 1 });
+const PL = /*@data src/data/planets-hand-made.json*/;
+Object.values(PL).forEach(a =>
+  a.forEach(p => {
+    p.doc = !p.u;
+  })
+);
+const GEN = /*@data src/data/corridor-planets.json*/,
+  GENSTAR = {
+    'Goat Path': ['G2V', '183 h'],
+    'Hot Springs': ['G6V', '187 h'],
+    Malibu: ['F5V', '178 h'],
+    'Beta VII': ['B5V', '151 h'],
+    'Kookens Pleasure Pit': ['G5V', '186 h'],
+    Roadside: ['M1V', '202 h'],
+    Butler: ['M1V', '202 h'],
+    Pasig: ['G8V', '189 h'],
+    'Blue Hole': ['K7V', '198 h'],
+    Golandrinas: ['M7V', '208 h'],
+    'Black Earth': ['F5V', '172 h'],
+    Biegga: ['K3V', '194 h'],
+    Derf: ['G2V', '183 h']
+  },
+  GENPOS = { 'Goat Path': 5, Malibu: 3 };
+Object.entries(GEN).forEach(([k, a]) => {
+  a.forEach(p => (p.doc = true));
+  const e = PL[k] || [];
+  e.forEach(p => {
+    if (!p.pos && GENPOS[k]) p.pos = GENPOS[k];
+  });
+  PL[k] = [...e, ...a].sort((x, y) => x.pos - y.pos);
+});
+Object.entries(GENSTAR).forEach(([n, a]) => {
+  const s = SYS.find(q => q.n === n);
+  if (s && (!s.sp || s.sp.length < 3 || (a[1].length && ['Pasig', 'Blue Hole', 'Golandrinas', 'Black Earth'].includes(n)))) {
+    s.sp = a[0];
+    if (!s.rc || ['Pasig', 'Blue Hole', 'Golandrinas', 'Black Earth'].includes(n)) s.rc = a[1];
+  }
+});

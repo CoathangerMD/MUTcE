@@ -1,15 +1,129 @@
-#leavem .mbox{border-color:#35c9b0;box-shadow:0 0 28px rgba(53,201,176,.28)}
-#leavem h2{color:#e8b84a;font-size:17px}
-#leavem details{margin:4px 0 14px}#leavem summary{color:#9fe0cc;cursor:pointer;padding:4px 0;font:12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}
-#leavem textarea{margin-top:6px;background:#031009;color:#9fe3c8;border:1px solid #1f6f5f;border-radius:6px;padding:6px}
-.lvread{margin:10px 0 12px;padding:8px 10px;background:#031009;border:1px solid #1f6f5f;border-left:3px solid #35c9b0;border-radius:4px;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}
-.lvread div{display:flex;gap:10px;justify-content:space-between;align-items:baseline}
-.lvread div::before{content:">";color:#35c9b0;margin-right:2px}
-.lvread .k{color:#6fb8a0;flex:0 0 auto;white-space:nowrap}.lvread .v{color:#cfeee3;text-align:right;overflow-wrap:anywhere;flex:1}
-.lvread .pend .v{color:#e8b84a}.lvread .ok .v{color:#7fe3a0}
-.lvbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:4px}
-.lvbtn{flex:1 1 130px;font:700 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:#cfeee3;background:#0b2a22;border:1px solid #35c9b0;border-radius:6px;padding:10px 12px;cursor:pointer}
-.lvbtn:hover{background:#12402f}.lvbtn:focus-visible{outline:2px solid #e8b84a;outline-offset:2px}
-.lvbtn.go{background:#35c9b0;color:#031009;border-color:#35c9b0}.lvbtn.go:hover{filter:brightness(1.1)}
-.lvbtn.warn{background:transparent;color:#ff9a94;border-color:#e0605a}.lvbtn.warn:hover{background:rgba(224,96,90,.15)}
-.lvtag{margin-top:12px;text-align:right;font:10px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;color:#c0483f}
+#leavem .mbox {
+  border-color: #35c9b0;
+  box-shadow: 0 0 28px rgba(53, 201, 176, 0.28);
+}
+#leavem h2 {
+  color: #e8b84a;
+  font-size: 17px;
+}
+#leavem details {
+  margin: 4px 0 14px;
+}
+#leavem summary {
+  color: #9fe0cc;
+  cursor: pointer;
+  padding: 4px 0;
+  font:
+    12px ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.06em;
+}
+#leavem textarea {
+  margin-top: 6px;
+  background: #031009;
+  color: #9fe3c8;
+  border: 1px solid #1f6f5f;
+  border-radius: 6px;
+  padding: 6px;
+}
+.lvread {
+  margin: 10px 0 12px;
+  padding: 8px 10px;
+  background: #031009;
+  border: 1px solid #1f6f5f;
+  border-left: 3px solid #35c9b0;
+  border-radius: 4px;
+  font:
+    12px/1.7 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.06em;
+}
+.lvread div {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.lvread div::before {
+  content: '>';
+  color: #35c9b0;
+  margin-right: 2px;
+}
+.lvread .k {
+  color: #6fb8a0;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.lvread .v {
+  color: #cfeee3;
+  text-align: right;
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.lvread .pend .v {
+  color: #e8b84a;
+}
+.lvread .ok .v {
+  color: #7fe3a0;
+}
+.lvbtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+.lvbtn {
+  flex: 1 1 130px;
+  font:
+    700 12px ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #cfeee3;
+  background: #0b2a22;
+  border: 1px solid #35c9b0;
+  border-radius: 6px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.lvbtn:hover {
+  background: #12402f;
+}
+.lvbtn:focus-visible {
+  outline: 2px solid #e8b84a;
+  outline-offset: 2px;
+}
+.lvbtn.go {
+  background: #35c9b0;
+  color: #031009;
+  border-color: #35c9b0;
+}
+.lvbtn.go:hover {
+  filter: brightness(1.1);
+}
+.lvbtn.warn {
+  background: transparent;
+  color: #ff9a94;
+  border-color: #e0605a;
+}
+.lvbtn.warn:hover {
+  background: rgba(224, 96, 90, 0.15);
+}
+.lvtag {
+  margin-top: 12px;
+  text-align: right;
+  font:
+    10px ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.16em;
+  color: #c0483f;
+}
