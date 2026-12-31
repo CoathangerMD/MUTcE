@@ -73,16 +73,20 @@ const SYS = S0.map(a => ({
 const XS = /*@data src/data/invasion-systems.json*/;
 const XSX = /*@data src/data/systems.json*/;
 XSX.forEach(a => XS.push([a[0], a[1], a[2], a[3]]));
-XS.forEach(a => {
-  let s = SYS.find(q => q.n === a[0]);
-  if (!s) {
-    s = { n: a[0], k: 's', sp: '', rc: '', st: '' };
-    SYS.push(s);
-  }
-  s.x = a[1];
-  s.y = a[2];
-  s.o = a[3];
-});
+{
+  const known = new Map(SYS.map(s => [s.n, s]));
+  XS.forEach(a => {
+    let s = known.get(a[0]);
+    if (!s) {
+      s = { n: a[0], k: 's', sp: '', rc: '', st: '' };
+      SYS.push(s);
+      known.set(s.n, s);
+    }
+    s.x = a[1];
+    s.y = a[2];
+    s.o = a[3];
+  });
+}
 const OW = /*@data src/data/owners.json*/;
 const P49 = {
   Alleghe: 'FR',

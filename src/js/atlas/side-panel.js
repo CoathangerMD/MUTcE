@@ -295,7 +295,23 @@ function zoom(f, e) {
   vb.h = w * 0.75;
   vb.x = wx - px * vb.w;
   vb.y = wy - py * vb.h;
-  draw();
+  zoomed();
+}
+// Drawing the whole chart takes longer than one step of a wheel or a pinch. So the picture there is scaled at once, and drawn anew when the
+// zoom rests, or now and then during a long one, so that the edges fill in.
+let ZT = 0,
+  ZDREW = 0;
+function zoomed() {
+  M.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  const anew = () => {
+    ZT = 0;
+    if (RUN && V.l === 'sec') draw();
+    ZDREW = performance.now();
+  };
+  if (!ZT) ZDREW = performance.now(); // the first step of this zoom
+  clearTimeout(ZT);
+  if (performance.now() - ZDREW > 400) anew();
+  else ZT = setTimeout(anew, 140);
 }
 const qn = x =>
   String(x)

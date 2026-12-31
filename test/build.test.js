@@ -6,6 +6,7 @@ const test = require('node:test'),
   os = require('os'),
   path = require('path'),
   vm = require('vm'),
+  zlib = require('zlib'),
   cp = require('child_process');
 const { build, buildPrivate, buildServer, zip, unzip } = require('../build.js');
 const ROOT = path.join(__dirname, '..'),
@@ -20,6 +21,8 @@ for (const [name, s] of Object.entries(pages))
     const js = [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
     assert.ok(js.length >= 3);
     js.forEach(x => new vm.Script(x));
+    const data = [...s.matchAll(/<script type="application\/json"[^>]*>([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
+    assert.ok(data.length === 1 && Object.keys(data[0]).length > 2000);
   });
 
 test('every file in src is used', () => {
@@ -61,6 +64,21 @@ test('the shared table rules need nothing of the host, so any server can include
   r.sjAct(DB, { role: 'gm', name: 'GM' }, { act: 'post', title: 'Guard duty' });
   assert.equal(r.sjView(DB, { role: 'player', name: 'Ann' }).posts[0].title, 'Guard duty');
   assert.equal(r.allowed({ role: 'player', name: 'Ann', pilotId: 'x' }, { t: 'pset', id: 'x', f: 'wallet', v: 1 }), false);
+});
+
+test('a zip is whole: sizes and checksums are right, for text with accents too', { skip: !zlib.crc32 && 'needs Node 22' }, () => {
+  const z = zip([...files, ['note.txt', 'Örebro – ’Mech']]);
+  let n = 0;
+  for (let p = z.readUInt32LE(z.length - 6); z.readUInt32LE(p) === 0x02014b50; n++) {
+    const at = z.readUInt32LE(p + 42),
+      from = at + 30 + z.readUInt16LE(at + 26) + z.readUInt16LE(at + 28),
+      body = zlib.inflateRawSync(z.subarray(from, from + z.readUInt32LE(p + 20)));
+    assert.equal(z.readUInt32LE(p + 24), body.length);
+    assert.equal(z.readUInt32LE(p + 16), zlib.crc32(body));
+    p += 46 + z.readUInt16LE(p + 28);
+  }
+  assert.equal(n, files.length + 1);
+  assert.equal(String(unzip(z)['note.txt']), 'Örebro – ’Mech');
 });
 
 test('online table: packs the same page and server as the LAN table', () => {

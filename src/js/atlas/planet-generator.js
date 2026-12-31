@@ -7,10 +7,11 @@ const pick = (r, tb) => {
 };
 // [name, 0, 0, 0, inhabited, keep what is already written about it]
 const XSY = /*@data src/data/invasion-worlds.json*/;
+const known = new Map(SYS.map(s => [s.n, s]));
 XSX.concat(XSY).forEach(a => {
   const nm = a[0],
     inh = a[4],
-    s = SYS.find(q => q.n === nm);
+    s = known.get(nm);
   if (!s || (a[5] && ((nm !== 'Blackjack' && nm !== 'Melville' && s.sp) || (PL[nm] && PL[nm].length)))) return;
   const r = rng('southgen' + nm),
     w = W[nm] || {};

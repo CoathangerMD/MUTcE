@@ -1,7 +1,7 @@
 /* ===== canon planet data ===== */
 // Planet and star data: MegaMek Data (C) The MegaMek Team, CC BY-NC-SA 4.0 (github.com/MegaMek/mm-data),
 // corrected from Sarna.net (CC BY-NC-SA). Fields with no sourcebook behind them are marked as estimates.
-const MMPL = /*@data src/data/planets.json*/,
+const MMPL = JSON.parse(document.getElementById('planet-data').textContent), // from page.html
   PLA = {};
 /*dp-mm*/ Object.assign(MMPL, /*@data src/data/deep-periphery-planets.json*/, /*@data src/data/small-systems-planets.json*/, /*@data src/data/homeworlds-planets.json*/);
 /*dp-end*/ {
@@ -205,6 +205,8 @@ const MMPL = /*@data src/data/planets.json*/,
     return o;
   };
   const OWK = PHASES.map(p => ({ 'May 3050': 'May', 'Jun 3050': 'Jun' })[p.b] || p.b); // who held it, corrected from Sarna's dated lists
+  const shown = new Map(); // how many systems go by a name on the chart
+  SYS.forEach(s => shown.set(s.lb || s.n, (shown.get(s.lb || s.n) || 0) + 1));
   SYS.forEach(sy => {
     const d = MMPL[sy.n];
     if (!d) return;
@@ -250,7 +252,14 @@ const MMPL = /*@data src/data/planets.json*/,
     if (d.sn) sy.sn = d.sn;
     if (d.st && d.st !== 'None') sy.st = d.st;
     if (d.n) sy.pn = d.n;
-    if (d.lb && !SYS.some(q => q !== sy && (q.lb || q.n) === d.lb)) sy.lb = d.lb;
+    if (d.lb) {
+      const was = sy.lb || sy.n;
+      if ((shown.get(d.lb) || 0) - (was === d.lb ? 1 : 0) === 0) {
+        shown.set(was, shown.get(was) - 1);
+        shown.set(d.lb, 1);
+        sy.lb = d.lb;
+      }
+    }
     if (d.kd) {
       sy.kd = d.kd;
       sy.kn = d.kn;

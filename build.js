@@ -123,7 +123,8 @@ function zip(files) {
     parts = [],
     dir = [];
   let off = 0; // 2026-12-30
-  for (const [name, body] of files) {
+  for (const [name, text] of files) {
+    const body = Buffer.from(text); // sizes and checksums count bytes, not letters
     const n = Buffer.from(name),
       z = zlib.deflateRawSync(body, { level: 9 }),
       h = Buffer.alloc(30),

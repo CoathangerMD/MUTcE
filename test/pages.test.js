@@ -2,6 +2,8 @@
 'use strict';
 const test = require('node:test'),
   assert = require('node:assert'),
+  fs = require('fs'),
+  os = require('os'),
   path = require('path');
 let chromium = null;
 try {
@@ -31,6 +33,41 @@ test('single-user page', { skip: !chromium && 'Playwright is not installed' }, a
     assert.ok((await p.locator('#at-m g[data-s]').count()) > 100);
     assert.ok(await p.evaluate(() => !!document.querySelector('#at-m .at-cb, #at-m path')));
   });
+  await t.test('zooming scales the chart at once and draws it anew when the zoom rests', async () => {
+    const r = await p.evaluate(async () => {
+      const m = document.querySelector('#at-m'),
+        b = m.getBoundingClientRect(),
+        view = () => m.getAttribute('viewBox'),
+        wide = () => +view().split(' ')[2],
+        wheel = d =>
+          m.dispatchEvent(
+            new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: d, clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 })
+          );
+      const w0 = wide(),
+        first = m.firstChild;
+      wheel(-100);
+      wheel(-100);
+      const w1 = wide(),
+        same = m.firstChild === first,
+        v = view();
+      await new Promise(r => setTimeout(r, 500));
+      const redrawn = m.firstChild !== first,
+        still = view() === v;
+      return { w0, w1, same, redrawn, still };
+    });
+    assert.ok(r.w1 < r.w0 * 0.7, r.w0 + ' to ' + r.w1);
+    assert.deepEqual([r.same, r.redrawn, r.still], [true, true, true]);
+    await p.fill('#at-q', 'Outreach');
+    await p.press('#at-q', 'Enter');
+    await p.evaluate(async () => {
+      document.querySelector('#at-m').dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -100 }));
+      document.querySelector('#at-sd [data-enter]').click();
+      await new Promise(r => setTimeout(r, 400));
+    });
+    assert.equal(await p.locator('#at-m g[data-s]').count(), 0, 'the chart came back over the system');
+    await p.locator('#at-cr [data-go="sec"]').click();
+    assert.ok((await p.locator('#at-m g[data-s]').count()) > 20);
+  });
   await t.test('all the field tools draw', async () => {
     for (const n of await p.evaluate(() => Object.keys(TOOL_THEME))) assert.ok(n);
     await p.evaluate(() => {
@@ -50,5 +87,33 @@ test('single-user page', { skip: !chromium && 'Playwright is not installed' }, a
     assert.equal(await p.evaluate(() => S.pilots.find(x => x.id === 'tst1').name), 'Test Pilot');
     assert.match(await p.locator('#app').innerHTML(), /Test Pilot/);
   });
+  assert.deepEqual(errors, []);
+});
+
+test('the atlas is prepared when it is needed, not with the page', { skip: !chromium && 'Playwright is not installed' }, async t => {
+  // a copy of the page that notes when it happens
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mutce-')),
+    html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'),
+    at = 'const MAKE_ATLAS = () => {';
+  assert.equal(html.split(at).length, 2);
+  fs.writeFileSync(path.join(dir, 'index.html'), html.replace(at, at + ' window.made = (window.made || 0) + 1;'));
+  const b = await chromium.launch(),
+    p = await b.newPage(),
+    errors = [];
+  t.after(async () => {
+    await b.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  p.on('pageerror', e => errors.push(e.message));
+  await p.goto('file://' + path.join(dir, 'index.html'));
+  const tab = n => p.locator('#tabs button', { hasText: n }).first(),
+    made = () => p.evaluate(() => window.made || 0);
+  for (const n of ['Unit Dossier', 'Combat Ledger', 'Personnel']) await tab(n).click();
+  assert.equal(await made(), 0);
+  await tab('Star Atlas').click();
+  assert.ok((await p.locator('#at-m g[data-s]').count()) > 100);
+  await tab('Personnel').click();
+  await tab('Star Atlas').click();
+  assert.equal(await made(), 1);
   assert.deepEqual(errors, []);
 });

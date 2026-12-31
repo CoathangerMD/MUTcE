@@ -26,6 +26,10 @@ in `page.html`), so their order there matters. An `@if` holds whole statements, 
 
 `npm run format` lays the code out with Prettier. Run it before a commit, then build.
 
+## When the star atlas starts
+Loading a page does not prepare the atlas; the first use of `ATLAS` does (`on-demand.js`). So do not touch `ATLAS` in code that runs on every load
+or redraw unless the atlas is really wanted: test `S.tab === 'atlas'` first. The planets are in a data block of their own in `page.html`.
+
 ## Short names in the star atlas
 The atlas is the oldest part and uses short names. These carry most of it:
 

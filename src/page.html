@@ -63,6 +63,8 @@
 <div id="seatm" class="modal" hidden><div class="jbox" role="dialog" aria-modal="true" aria-labelledby="seath"><div class="mh-strip"></div><div class="mbody" id="seatb"></div></div></div>
 <div id="popm" class="modal" hidden><div class="jbox" role="dialog" aria-modal="true" aria-labelledby="poph"><div class="mh-strip"></div><div class="mbody" id="popb"></div></div></div>
 <!--@end-->
+<!-- The planets, most of this page. Kept as data: the browser does not have to read it as a program, and the atlas takes it up when it is needed. -->
+<script type="application/json" id="planet-data">/*@data src/data/planets.json*/</script>
 <script>
 <!--@include src/js/core/state.js-->
 <!--@include src/js/core/helpers.js-->
@@ -86,7 +88,7 @@
 <!--@include src/js/core/import-export.js-->
 <!--@include src/js/core/redraw.js-->
 // The star atlas keeps its names to itself: everything up to mount.js is one function.
-const ATLAS = (() => {
+const MAKE_ATLAS = () => {
 <!--@include src/js/atlas/systems.js-->
 <!--@include src/js/atlas/planets-hand-made.js-->
 <!--@include src/js/atlas/map-pictures.js-->
@@ -120,7 +122,8 @@ const ATLAS = (() => {
 <!--@include src/js/atlas/side-panel.js-->
 <!--@include src/js/atlas/mission-links.js-->
 <!--@include src/js/atlas/mount.js-->
-})();
+};
+<!--@include src/js/atlas/on-demand.js-->
 <!--@if solo-->
 render();feedRender();
 </script>

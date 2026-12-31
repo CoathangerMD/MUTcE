@@ -62,7 +62,7 @@
     return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest && a.closest('#app,#at-sd'));
   };
   const atlasSide = () => {
-    if (typeof ATLAS !== 'undefined' && ATLAS.intelSide && S.tab === 'atlas') ATLAS.intelSide();
+    if (S.tab === 'atlas') ATLAS.intelSide();
   };
   const sideFocus = () => {
     const a = document.activeElement;
