@@ -62,5 +62,3 @@ function repairPilots(list) {
   });
   return fixed;
 }
-
-fs.mkdirSync(BACKUP_DIR, { recursive: true });

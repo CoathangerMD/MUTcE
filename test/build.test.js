@@ -7,7 +7,7 @@ const test = require('node:test'),
   path = require('path'),
   vm = require('vm'),
   cp = require('child_process');
-const { build, buildPrivate, zip, unzip } = require('../build.js');
+const { build, buildPrivate, buildServer, zip, unzip } = require('../build.js');
 const ROOT = path.join(__dirname, '..'),
   read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const { solo, lan, files } = build(),
@@ -50,6 +50,17 @@ test('LAN download: holds what the lan folder holds', () => {
   const z = unzip(zip(files));
   assert.deepEqual(Object.keys(z).sort(), files.map(f => f[0]).sort());
   files.forEach(([n, b]) => assert.ok(z[n].equals(b), n));
+});
+
+test('the shared table rules need nothing of the host, so any server can include them', () => {
+  // run by themselves, with only what rules.js says a host brings
+  const js = buildServer('src/server/rules.js') + ';({ tidyDB, sjAct, sjView, inView, secState, allowed })';
+  const r = vm.runInNewContext(js, { rnd: () => 0, hex: n => 'a'.repeat(2 * n), SECRETS: [] });
+  const DB = {};
+  r.tidyDB(DB);
+  r.sjAct(DB, { role: 'gm', name: 'GM' }, { act: 'post', title: 'Guard duty' });
+  assert.equal(r.sjView(DB, { role: 'player', name: 'Ann' }).posts[0].title, 'Guard duty');
+  assert.equal(r.allowed({ role: 'player', name: 'Ann', pilotId: 'x' }, { t: 'pset', id: 'x', f: 'wallet', v: 1 }), false);
 });
 
 test('online table: packs the same page and server as the LAN table', () => {

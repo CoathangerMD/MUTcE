@@ -20,6 +20,7 @@ const PAGE = path.join(__dirname, 'index.html');
 //@include src/server/rules.js
 const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 // ---------- data ----------
+fs.mkdirSync(BACKUP_DIR, { recursive: true });
 const rnd = n => crypto.randomInt(n);
 const hex = n => crypto.randomBytes(n).toString('hex');
 let DB = {

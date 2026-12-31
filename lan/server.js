@@ -258,8 +258,6 @@ function repairPilots(list) {
   });
   return fixed;
 }
-
-fs.mkdirSync(BACKUP_DIR, { recursive: true });
 // ---------- side jobs ----------
 // Kept OUTSIDE DB.state, like the GM pilots: DB.state goes to every player, and side jobs can be secret.
 // Players only ever receive the result of sjView(), which leaves out other players' secret jobs and
@@ -937,6 +935,7 @@ function settle(op, now, ok) {
 }
 const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 // ---------- data ----------
+fs.mkdirSync(BACKUP_DIR, { recursive: true });
 const rnd = n => crypto.randomInt(n);
 const hex = n => crypto.randomBytes(n).toString('hex');
 let DB = {
