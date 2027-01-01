@@ -69,6 +69,9 @@ needs `npm install` in `online/` first. Without them those tests are skipped and
 `npm run test:save -- path/to/file.json` puts a real campaign through all three versions: a file from Archive records, or a table's
 `campaign.json`. It works on copies and changes nothing in the file. **Do not commit campaign files: this repository is public.**
 
+`npm run test:upgrade -- path/to/older/MUTcE [campaign file]` checks an update before you publish it: the older version saves a campaign, the new one takes
+over the same storage, and the older one gets it back, for all three versions. `git worktree add ../older pre-1.0` gives you the version from before 1.0.
+
 ## A private campaign
 Keep it in a folder **outside** this repository, with only the files that differ, at the same paths:
 

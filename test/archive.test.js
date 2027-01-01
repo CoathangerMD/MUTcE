@@ -4,26 +4,8 @@ const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
   path = require('path');
-const { ROOT, chromium } = require('./lib/tables.js'),
+const { ROOT, chromium, wav } = require('./lib/tables.js'),
   postings = require('./lib/postings.js');
-const wav = () => {
-  const n = 8000,
-    b = Buffer.alloc(44 + n * 2);
-  b.write('RIFF');
-  b.writeUInt32LE(36 + n * 2, 4);
-  b.write('WAVEfmt ', 8);
-  b.writeUInt32LE(16, 16);
-  b.writeUInt16LE(1, 20);
-  b.writeUInt16LE(1, 22);
-  b.writeUInt32LE(8000, 24);
-  b.writeUInt32LE(16000, 28);
-  b.writeUInt16LE(2, 32);
-  b.writeUInt16LE(16, 34);
-  b.write('data', 36);
-  b.writeUInt32LE(n * 2, 40);
-  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(9000 * Math.sin(i / 5)), 44 + i * 2);
-  return b;
-};
 
 test('archive and restore', { skip: !chromium && 'Playwright is not installed' }, async t => {
   const b = await chromium.launch(),

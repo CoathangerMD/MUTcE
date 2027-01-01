@@ -28,6 +28,14 @@ The scripts that used to patch the finished pages are kept in `archive/patches/`
 
 Star and planet survey values derive from the MegaMek/MekHQ planetary-systems data (CC BY-NC-SA 4.0) and Sarna.net. BattleTech is a trademark of The Topps Company, Inc. This is an unofficial fan project, if you want to repay me for this project help get others into our game.
 
+## Licence
+MUTcE is free. The code is under the [MIT License](LICENSE): use it, change it, share it, build your own on it. The one thing it asks is that the
+notice with the link to this project stays in. If you make something with it, a line like "Based on MUTcE, https://github.com/CoathangerMD/MUTcE" where
+people can see it would be very welcome.
+
+The star and planet data is not ours to give away like that. It keeps its own licence, CC BY-NC-SA 4.0 (see below), and it is built into the finished pages.
+So share those with the credits left in, under the same licence, and not for money. Code of others keeps its own notice (`src/js/vendor`).
+
 ## Data sources
 
 - Star and planet data: [MegaMek Data](https://github.com/MegaMek/mm-data) (C) The MegaMek Team, licensed CC BY-NC-SA 4.0, merged with [Sarna.net](https://www.sarna.net/) (BattleTechWiki, CC BY-NC-SA). Where the two disagree, Sarna is used. A few worlds that neither source gives numbers for are generated and are not canon. Nebula outlines follow the maps on Sarna.net.

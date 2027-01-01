@@ -1,6 +1,7 @@
 {
   "name": "mutce",
   "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "description": "MUTcE: a BattleTech campaign tracker. One source, three versions: single-user page, LAN table, online table.",
   "engines": { "node": ">=18" },
@@ -9,6 +10,7 @@
     "check": "node build.js --check",
     "format": "npx --yes -p prettier@3 node format.js",
     "test": "node build.js --check && node --test test/build.test.js test/pages.test.js test/archive.test.js test/rules.test.js test/route.test.js test/backups.test.js test/tables.test.js",
-    "test:save": "node test/save.js"
+    "test:save": "node test/save.js",
+    "test:upgrade": "node test/upgrade.js"
   }
 }

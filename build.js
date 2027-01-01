@@ -97,6 +97,7 @@ function buildServer(file, dir) {
 
 // ---------- the LAN download ----------
 const ZIPPED = [
+  'LICENSE',
   'README.md',
   'RULES-EDITIONS.md',
   'compact-tools.js',

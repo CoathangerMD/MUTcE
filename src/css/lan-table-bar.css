@@ -211,3 +211,14 @@ body.player #impb {
   font-size: 13px;
   margin: 0 6px 0 0;
 }
+.bkup-day {
+  border-top: 1px solid #134b40;
+  padding: 0 0 6px;
+}
+.bkup-day h3 {
+  margin: 10px 0 8px;
+}
+.jbox .bkup-go {
+  border-color: #e8b84a;
+  font-weight: 700;
+}

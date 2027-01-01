@@ -49,10 +49,15 @@ target and so on) stay personal to each device.
 ## Your data
 - Saved automatically to `data/campaign.json`. A timestamped backup goes to `data/backups/` every
   10 minutes when something changed. The newest 30 are kept, and from before those the last one of each day of play, for 30 days of play.
-- To go back to one of them: stop the server, keep a copy of `data/campaign.json`, put the backup in its place under that name, and start the server.
+- To go back to one of them, use **Backups** in the GM's table bar.
 - **Archive records** (GM only) still downloads a JSON file. **Restore records** loads one into the
   shared campaign for everyone.
 - To start over: stop the server and delete the `data` folder, or use the purge button as GM.
+
+## Backups
+**Backups** in the GM's table bar lists the automatic copies by day. Pick one to see how many pilots and missions it holds and which of them are no longer
+at the table. **Restore** takes the whole campaign back to that moment for everyone; what was there is saved as a backup first, and players keep their
+seats. **Download** makes a file for Restore records. A recording that no mission used for two weeks is gone, and going back does not bring it back.
 
 ## Notes and limits
 - Edits are shared field by field, so two people editing different things never collide. If two people change the
@@ -171,3 +176,7 @@ Every planet in the Star Atlas has a generated surface built from its survey dat
 Star and planet data comes from [MegaMek Data](https://github.com/MegaMek/mm-data) (CC BY-NC-SA 4.0) merged with [Sarna.net](https://www.sarna.net/). Where the two disagree, Sarna is used. Planets neither source describes are generated from real exoplanet survey rates and are not canon.
 
 The worlds of Sol are laid out by public maps: NASA/JPL/USGS mosaics as packed in ESA's [planetary-coverage](https://pypi.org/project/planetary-coverage/) (Copyright (c) 2020-2025, Osuna / CNRS / Nantes Université / ESA / CNES, BSD 3-Clause), NASA's Blue Marble, Natural Earth, and the MOLA shape model of Mars (NASA/GSFC). Mars and Venus follow the BattleTech survey values, so Mars has its seas.
+
+## Licence
+The code is free under the MIT License (`LICENSE`): use it, change it, share it, and leave the notice with the link to
+[MUTcE](https://github.com/CoathangerMD/MUTcE) in. The star and planet data keeps its own licence, CC BY-NC-SA 4.0: with credit, under the same licence, not for money.

@@ -181,6 +181,7 @@ export class Table extends DurableObject {
       return e;
     };
     const fs = {
+      promises: { readFile: async p => (isBackup(p) ? await load(p) : fs.readFileSync(p)) },
       mkdirSync() {},
       existsSync: p => mem.has(p),
       readFileSync(p) {

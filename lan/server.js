@@ -1,6 +1,7 @@
 'use strict';
 // Built from src/server/lan.js and src/server/rules/ by build.js. Make changes there, or the next build undoes them.
 // Mercenary Unit Threat & Capability Evaluation: LAN table server.
+// https://github.com/CoathangerMD/MUTcE, MIT License, (c) 2026 CoathangerMD
 // One GM and up to eight players share one campaign. No dependencies, Node 16 or newer.
 const http = require('http');
 const fs = require('fs');
@@ -947,6 +948,24 @@ function oldBackups(all, recent) {
     })
     .map(b => b.id);
 }
+const isCampaign = b => isObj(b) && isObj(b.state) && Array.isArray(b.state.pilots);
+// What the GM gets to see of a backup: the same as a file from "Archive records", without the codes and seats of the table.
+const backupFile = b => ({
+  pilots: b.state.pilots,
+  kills: b.state.kills || [],
+  missions: b.state.missions || [],
+  company: b.state.company || {},
+  gmPilots: (b.gm && b.gm.pilots) || []
+});
+// The campaign becomes another one. The codes and seats stay, so nobody has to sign in again, and so do the pop-ups: one that was read long ago
+// does not open again. It has to stay the same object, so that a request still arriving works on the new campaign too.
+function replaceCampaign(DB, b) {
+  const { gmPin, gmToken, players, pops } = DB,
+    next = Object.assign({}, b, { gmPin, gmToken, players, pops, rev: (DB.rev || 0) + 1 });
+  Object.keys(DB).forEach(k => delete DB[k]);
+  Object.assign(DB, next);
+  tidyDB(DB);
+}
 const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 // ---------- data ----------
 fs.mkdirSync(BACKUP_DIR, { recursive: true });
@@ -1045,26 +1064,32 @@ function persist() {
   if (clockMs && saveMs < 6 && !saveFails) saveNow();
   else saveTimer = setTimeout(saveNow, clockMs ? 400 : Math.max(0, lastSave + 1000 - Date.now()));
 }
+const BACKUP_NAME = /^campaign-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)\.json$/, // anything else in the folder is somebody's own
+  backupNames = () =>
+    fs
+      .readdirSync(BACKUP_DIR)
+      .filter(f => BACKUP_NAME.test(f))
+      .sort()
+      .reverse();
+// says whether what is there now is safe
 function backup() {
-  if (!dirtyForBackup) return;
+  if (!dirtyForBackup) return true;
   dirtyForBackup = false;
   try {
     const d = new Date(),
       p = n => String(n).padStart(2, '0');
     const name = 'campaign-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
     fs.writeFileSync(path.join(BACKUP_DIR, name), JSON.stringify(DB));
-    const files = fs
-      .readdirSync(BACKUP_DIR)
-      .filter(f => /^campaign-\d{8}-\d{4}\.json$/.test(f)) // anything else in the folder is somebody's own
-      .sort()
-      .reverse();
     oldBackups(
-      files.map(f => ({ id: f, day: f.slice(9, 17) })),
+      backupNames().map(f => ({ id: f, day: f.slice(9, 17) })),
       30
     ).forEach(f => fs.unlinkSync(path.join(BACKUP_DIR, f)));
     audioSweep();
+    return true;
   } catch (e) {
     console.error('Backup failed:', e.message);
+    dirtyForBackup = true;
+    return false;
   }
 }
 setInterval(backup, 10 * 60 * 1000).unref();
@@ -1880,6 +1905,34 @@ const server = http.createServer(async (req, res) => {
       persist();
       pushSeats();
       return json(res, 200, { ok: true });
+    }
+
+    if (url.pathname.startsWith('/api/admin/')) {
+      if (me.role !== 'gm') return json(res, 403, { error: 'GM only.' });
+      if (req.method === 'GET' && url.pathname === '/api/admin/backups')
+        return json(res, 200, {
+          backups: backupNames().map(f => {
+            const [, y, m, d, h, mi] = BACKUP_NAME.exec(f);
+            return { id: f, t: new Date(y, m - 1, d, h, mi).getTime() };
+          })
+        });
+      const look = req.method === 'GET' && url.pathname === '/api/admin/backup';
+      if (look || (req.method === 'POST' && url.pathname === '/api/admin/restore')) {
+        const id = look ? url.searchParams.get('id') : (await body(req)).id;
+        if (!backupNames().includes(id)) return json(res, 404, { error: 'That backup is no longer there.' });
+        let b = null;
+        try {
+          b = JSON.parse(await fs.promises.readFile(path.join(BACKUP_DIR, id), 'utf8'));
+        } catch (e) {}
+        if (!isCampaign(b)) return json(res, 500, { error: 'That backup cannot be read. Try another one.' });
+        if (look) return json(res, 200, backupFile(b));
+        dirtyForBackup = true;
+        if (!backup()) return json(res, 500, { error: 'Nothing was changed: the campaign as it is now could not be saved first.' });
+        replaceCampaign(DB, b);
+        persist();
+        broadcast('resync', {});
+        return json(res, 200, { ok: true });
+      }
     }
 
     json(res, 404, { error: 'Unknown request.' });

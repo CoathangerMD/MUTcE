@@ -13,11 +13,13 @@ async function exportSingle() {
       gmPilots: S.gmPilots || []
     })
   );
+  await saveArchive(out, 'mutce-single-user-save-' + new Date().toISOString().slice(0, 10) + '.json');
+}
+async function saveArchive(out, name) {
   out.sel = out.pilots.length ? out.pilots[0].id : null;
   out.payee = out.sel;
   out.tab = 'pilots';
-  const data = await auArchive(out),
-    name = 'mutce-single-user-save-' + new Date().toISOString().slice(0, 10) + '.json';
+  const data = await auArchive(out);
   try {
     const a = h('a', { href: URL.createObjectURL(new Blob([data], { type: 'application/json' })), download: name });
     document.body.append(a);

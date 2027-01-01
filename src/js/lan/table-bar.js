@@ -47,6 +47,12 @@ function tablebar() {
         title: 'Download this campaign as a save file for the single-user MUTcE page',
         textContent: 'Export to single-user',
         on: { click: exportSingle }
+      }),
+      h('button', {
+        type: 'button',
+        title: 'Look into the automatic backups, download one or go back to it',
+        textContent: 'Backups',
+        on: { click: backupsModal }
       })
     );
   b.append(h('button', { type: 'button', textContent: 'Leave table', on: { click: leaveTable } }));

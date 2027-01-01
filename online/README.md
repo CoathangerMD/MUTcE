@@ -68,7 +68,7 @@ holds them (up to 150 MB of sound), and **Restore records** puts them back.
 
 ## Backups
 The table keeps its own rolling backups, as the LAN table does: the newest 30, and the last one of each day of play for 30 days of play.
-This lists them, and with `?backup=NAME-FROM-THE-LIST` instead of `?backups` (and `-o backup.json`) downloads one:
+The GM finds them under **Backups** in the table bar, to look into, download or restore. Without the page, this lists them, and with `?backup=NAME-FROM-THE-LIST` instead of `?backups` (and `-o backup.json`) downloads one:
 
     curl -H "x-table-key: YOUR-TABLE-KEY" -H "x-gm-pin: YOUR-GM-CODE" "https://YOUR-TABLE-ADDRESS/__export?backups"
 

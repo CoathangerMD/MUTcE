@@ -64,34 +64,37 @@ const caller = (base, cookie) => async (p, token, json) => {
   return { status: r.status, d };
 };
 // campaign: a whole table campaign to start from (it is copied, never changed)
-async function lanTable(t, campaign) {
+// root: another version of MUTcE to run; dir: the data folder of a table that ran before
+async function lanTable(t, campaign, { root = ROOT, dir: given } = {}) {
   const port = await freePort(),
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mutce-'));
+    dir = given || fs.mkdtempSync(path.join(os.tmpdir(), 'mutce-'));
   if (campaign) fs.writeFileSync(path.join(dir, 'campaign.json'), JSON.stringify(campaign));
   const [c, log] = run(process.execPath, ['server.js'], {
-    cwd: path.join(ROOT, 'lan'),
+    cwd: path.join(root, 'lan'),
     env: { ...process.env, PORT: port, DATA_DIR: dir, GM_PIN: PIN }
   });
-  t.after(async () => {
+  const stop = async () => {
+    if (c.exitCode !== null || c.signalCode) return;
     const gone = new Promise(r => c.once('exit', r));
-    if (c.exitCode === null) {
-      c.kill();
-      await gone;
-    }
-    fs.rmSync(dir, { recursive: true, force: true });
-  }); // it may still be writing
+    c.kill();
+    await gone;
+  };
+  t.after(async () => {
+    await stop(); // it may still be writing
+    if (!given) fs.rmSync(dir, { recursive: true, force: true });
+  });
   const base = 'http://127.0.0.1:' + port;
   await up(base, c, log);
-  return { base, cookie: '', log };
+  return { base, cookie: '', log, stop };
 }
-// lan: another LAN folder to build it from; dir: storage of a table that ran before
-async function onlineTable(t, { lan, dir: given } = {}) {
+// root: another version of MUTcE to run; dir: storage of a table that ran before
+async function onlineTable(t, { root = ROOT, dir: given } = {}) {
   const port = await freePort(),
     dir = given || fs.mkdtempSync(path.join(os.tmpdir(), 'mutce-'));
   const [c, log] = run(
     process.execPath,
     [WR, 'dev', '--port', String(port), '--ip', '127.0.0.1', '--persist-to', dir, '--var', 'GM_PIN:' + PIN, '--var', 'TABLE_KEY:' + KEY],
-    { cwd: path.join(ROOT, 'online'), env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', ...(lan ? { MUTCE_LAN: lan } : {}) } }
+    { cwd: path.join(root, 'online'), env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } }
   );
   const stop = async () => {
     if (c.exitCode !== null || c.signalCode) return;
@@ -131,4 +134,23 @@ async function seat(browser, { base, cookie }, token, empty) {
   });
   return p;
 }
-module.exports = { ROOT, PIN, KEY, WR, chromium, sleep, caller, lanTable, onlineTable, seat, sqlite };
+// a second of sound, as a file
+const wav = () => {
+  const n = 8000,
+    b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF');
+  b.writeUInt32LE(36 + n * 2, 4);
+  b.write('WAVEfmt ', 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24);
+  b.writeUInt32LE(16000, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write('data', 36);
+  b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(9000 * Math.sin(i / 5)), 44 + i * 2);
+  return b;
+};
+module.exports = { ROOT, PIN, KEY, WR, chromium, sleep, caller, lanTable, onlineTable, seat, sqlite, wav };

@@ -64,6 +64,12 @@ function connect() {
     feedRender(true);
   });
   es.addEventListener('chat', e => onChat(JSON.parse(e.data)));
+  // the GM went back to a backup
+  es.addEventListener('resync', () => {
+    fullSync()
+      .then(() => remoteRender(true))
+      .catch(() => {});
+  });
   es.addEventListener('pops', e => popIn(JSON.parse(e.data)));
   es.addEventListener('chatdel', e => {
     const d = JSON.parse(e.data);
