@@ -1,6 +1,6 @@
 // Updating a table people already play at:  npm run test:upgrade -- path/to/older/MUTcE [campaign file]
 // The older version saves a campaign, this one takes over the same storage, and then the older one gets it back. All three versions.
-// The older version is a whole folder of MUTcE, for example from "git worktree add ../older pre-1.0". Nothing in it is changed but online/generated.
+// The older version is a whole folder of MUTcE, for example from "git worktree add ../older b67035e". Nothing in it is changed but online/generated.
 'use strict';
 const test = require('node:test'),
   assert = require('node:assert'),

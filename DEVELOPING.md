@@ -66,11 +66,13 @@ needs `npm install` in `online/` first. Without them those tests are skipped and
 | `backups` | which automatic backups are kept, and that both tables hand them out and fall back on them |
 | `tables` | LAN and online: sign-in, who may see and change what, live edits, export and restore, Local Postings |
 
+GitHub runs all of this after every change to `main` and for every pull request (`.github/workflows/tests.yml`).
+
 `npm run test:save -- path/to/file.json` puts a real campaign through all three versions: a file from Archive records, or a table's
 `campaign.json`. It works on copies and changes nothing in the file. **Do not commit campaign files: this repository is public.**
 
 `npm run test:upgrade -- path/to/older/MUTcE [campaign file]` checks an update before you publish it: the older version saves a campaign, the new one takes
-over the same storage, and the older one gets it back, for all three versions. `git worktree add ../older pre-1.0` gives you the version from before 1.0.
+over the same storage, and the older one gets it back, for all three versions. `git worktree add ../older b67035e` gives you the version from before 1.0.
 
 ## A private campaign
 Keep it in a folder **outside** this repository, with only the files that differ, at the same paths:
@@ -87,5 +89,5 @@ Keep it in a folder **outside** this repository, with only the files that differ
 Without `MUTCE_LAN` the public page is deployed. Deploying replaces the page and the server, not the campaign saved online; take a copy with
 `/__export` first all the same.
 
-A private copy made before 1.0 is a finished page, not a set of files. It keeps working as it is, and the scripts in `archive/patches/` still apply to it.
+A private copy made before 1.0 is a finished page, not a set of files. It keeps working as it is.
 To move it over, compare it with the public page of the same date and put only the differences in the private folder.

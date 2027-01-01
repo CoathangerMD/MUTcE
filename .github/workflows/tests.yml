@@ -1,0 +1,32 @@
+# Runs every test after a change, and when somebody offers one. The result is the green tick or red cross next to the commit.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install a browser and Cloudflare's local runtime
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          npm install --prefix online --no-audit --no-fund
+      # Tests skip themselves where one of these is missing. Here that would be a green tick for nothing.
+      - name: Everything the tests need is there
+        run: node -e "require('playwright'); require('node:sqlite'); require('fs').accessSync('online/node_modules/wrangler/bin/wrangler.js'); if (!require('zlib').crc32) process.exit(1)"
+      - run: npm test
+        env:
+          WRANGLER_SEND_METRICS: 'false'
