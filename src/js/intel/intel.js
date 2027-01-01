@@ -368,7 +368,8 @@
   // ---------- Star Atlas hooks (called from inside the atlas) ----------
   /* ===== explosion circles ===== */
   const PLAIN = m => (m.kind === 'blast' ? (m.name === KINDS.blast[0] ? '' : m.name || '') : m.name || KINDS[m.kind || 'base'][0]); // what is written beside it
-  const BTRUE = 26,
+  const BTRUE = 36, // from this size on screen an explosion is drawn true to scale
+    BMIN = 17, // the smallest one, so that nobody overlooks it
     BKM = P => 6371 * Math.max(0.2, parseFloat(P && P.g) || 1);
   const BGL = a => {
     const n = a.proj(Math.PI / 2, 0),
@@ -379,9 +380,9 @@
   function BSIZE(a, m, G) {
     const km = +m.radius || 0,
       t = G.R * Math.sin(Math.min(Math.PI / 2, km / BKM(a.P)));
-    if (!km) return { px: 9, ang: Math.asin(Math.min(1, 9 / G.R)) };
+    if (!km) return { px: BMIN, ang: Math.asin(Math.min(1, BMIN / G.R)) };
     if (t >= BTRUE) return { px: t, ang: Math.min(Math.PI, km / BKM(a.P)) };
-    const px = BTRUE * Math.pow(t / BTRUE, 0.25);
+    const px = BMIN + (BTRUE - BMIN) * Math.pow(t / BTRUE, 0.25);
     return { px, ang: Math.asin(Math.min(1, px / G.R)) };
   }
   function BRING(a, la, lo, ang) {
@@ -434,24 +435,62 @@
     }
     return [far ? `M${G.x - G.R} ${G.y}a${G.R} ${G.R} 0 1 0 ${2 * G.R} 0a${G.R} ${G.R} 0 1 0 ${-2 * G.R} 0Z` + cap : cap, e];
   }
+  const BSTILL = matchMedia('(prefers-reduced-motion: reduce)'),
+    BSTAR = Array.from({ length: 20 }, (_, i) => {
+      const r = i % 2 ? 0.45 : i % 4 ? 0.78 : 1,
+        b = (i * Math.PI) / 10;
+      return (r * Math.sin(b)).toFixed(2) + ' ' + (-r * Math.cos(b)).toFixed(2);
+    }).join('L');
+  // Set off: scorched ground, hotter towards the middle, a glowing edge and a shock wave running out to it. Not yet: a target.
   function BDRAW(a, m, G) {
     const z = BSIZE(a, m, G),
-      p = BPATH(a, m, G, z),
+      part = f => BPATH(a, m, G, { px: z.px * f, ang: z.ang * f }),
+      p = part(1),
       gone = a.gone(m.dd),
       q = a.proj(m.lat, m.lon),
       t = PLAIN(m),
-      c = gone ? '#ff7a1a' : '#ffb27a';
+      now = BSTILL.matches ? 0 : performance.now() / 1000,
+      see = z.px > 90 ? 0.6 : 1, // a big one lets the land show through
+      area = (d, c, o) => (d ? `<path d="${d}" fill="${c}" fill-opacity="${(o * see).toFixed(2)}" fill-rule="evenodd"/>` : ''),
+      line = (d, c, w, o, more) =>
+        d ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}"${more || ''}/>` : '',
+      turn = (Math.atan2(q.y - G.y, q.x - G.x) * 180) / Math.PI,
+      lean = a.P && a.P.stn ? '' : `rotate(${turn.toFixed(1)})scale(${Math.max(0.15, q.z).toFixed(2)} 1)rotate(${(-turn).toFixed(1)})`, // it lies on the globe
+      spot = d => (q.z > 0.05 ? `<g transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})${lean}">${d}</g>` : '');
     if (!p[0]) return '';
-    let o = `<g class="imk ibl" data-bl="${esc(m.id)}"><path d="${p[0]}" fill="#ff7a1a" fill-opacity="${gone ? 0.3 : 0.1}" fill-rule="evenodd"/>`;
-    if (p[1])
+    let o = `<g class="imk ibl" data-bl="${esc(m.id)}">`;
+    if (gone) {
       o +=
-        (m.id === SELM ? `<path d="${p[1]}" fill="none" stroke="#d9fff2" stroke-opacity=".6" stroke-width="5"/>` : '') +
-        `<path d="${p[1]}" fill="none" stroke="#06120e" stroke-opacity=".55" stroke-width="3.4"/><path d="${p[1]}" fill="none" stroke="${c}" stroke-width="1.8"${gone ? '' : ' stroke-dasharray="4 3"'}/>`;
+        area(p[0], '#1c0803', 0.5) +
+        area(p[0], '#ff4a12', 0.3) +
+        area(part(0.68)[0], '#ff7a1a', 0.42) +
+        area(part(0.38)[0], '#ffc247', 0.6);
+      o += line(p[1], '#ff5a1a', 9, 0.35);
+    } else o += area(p[0], '#ff7a1a', 0.16);
+    if (m.id === SELM) o += line(p[1], '#d9fff2', 7, 0.75);
+    o += line(p[1], '#06120e', 5, 0.65);
+    if (gone) {
+      o += line(p[1], '#ff9a3c', 2.8, 1);
+      if (now) {
+        const k = (now / 2.4 + m.lat) % 1,
+          f = k < 0 ? k + 1 : k;
+        o += line(part(0.12 + 0.88 * f)[1], '#fff0c2', (3.4 - 2 * f).toFixed(1), (0.95 * (1 - f * f)).toFixed(2));
+      }
+      const r = Math.max(9, Math.min(17, z.px * 0.45)) * (1 + 0.07 * Math.sin(now * 9));
+      o += spot(
+        `<path d="M${BSTAR}Z" transform="scale(${r.toFixed(2)})" fill="#fff3c4" stroke="#e0390b" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
+      );
+    } else {
+      o += line(p[1], '#ffc27a', 2.6, 1, ` stroke-dasharray="7 5" stroke-dashoffset="${((-now * 6) % 12).toFixed(1)}"`);
+      const c = Math.min(z.px, 26),
+        cross = `M${-c} 0H${-c * 0.35}M${c} 0H${c * 0.35}M0 ${-c}V${-c * 0.35}M0 ${c}V${c * 0.35}`;
+      o += spot(line(cross, '#06120e', 4.5, 0.65) + line(cross, '#ffc27a', 2.2, 1) + '<circle r="2.6" fill="#ffc27a" stroke="#06120e"/>');
+    }
     if (t && q.z > 0) {
       const mid = z.px > 60,
         r = q.x > 560,
         l = t + (m.radius ? ' \u00b7 ' + m.radius + ' km' : '');
-      o += `<text class="lb" x="${(mid ? q.x : q.x + (r ? -1 : 1) * (z.px + 5)).toFixed(1)}" y="${(q.y + 4).toFixed(1)}" font-size="11" text-anchor="${mid ? 'middle' : r ? 'end' : 'start'}" style="fill:#ffe9d6;paint-order:stroke;stroke:#06120e;stroke-width:3px">${esc(l)}</text>`;
+      o += `<text class="lb" x="${(mid ? q.x : q.x + (r ? -1 : 1) * (z.px + 5)).toFixed(1)}" y="${(q.y + (mid ? 36 : 4)).toFixed(1)}" font-size="11" text-anchor="${mid ? 'middle' : r ? 'end' : 'start'}" style="fill:#ffe9d6;paint-order:stroke;stroke:#06120e;stroke-width:3px">${esc(l)}</text>`;
     }
     return o + '</g>';
   }

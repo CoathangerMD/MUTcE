@@ -68,6 +68,47 @@ test('single-user page', { skip: !chromium && 'Playwright is not installed' }, a
     await p.locator('#at-cr [data-go="sec"]').click();
     assert.ok((await p.locator('#at-m g[data-s]').count()) > 20);
   });
+  await t.test('an explosion is easy to see: a glowing blast once it is set off, a target before', async () => {
+    await p.evaluate(() => {
+      const m = (id, lat, radius, dd) => ({
+        id,
+        sys: 'Melville',
+        pl: 'Melville III',
+        pv: 2,
+        lat,
+        lon: 0,
+        kind: 'blast',
+        name: '',
+        note: '',
+        radius,
+        dd,
+        shared: true
+      });
+      co().campDate = '3050-06-15';
+      S.intel = { reports: [], markers: [m('small', 0.6, 5, '3050-01-01'), m('big', 0, 1800, '3050-01-01'), m('plan', -0.6, 5, '')] };
+      ATLAS.intelGo(S.intel.markers[1]);
+    });
+    await p.waitForSelector('#at-m [data-bl="plan"]');
+    const look = () =>
+      p.evaluate(() =>
+        Object.fromEntries(
+          [...document.querySelectorAll('#at-m [data-bl]')].map(g => [
+            g.dataset.bl,
+            { wide: g.querySelector('path').getBBox().width, target: !!g.querySelector('[stroke-dasharray]'), html: g.outerHTML }
+          ])
+        )
+      );
+    const a = await look();
+    assert.ok(a.small.wide > 40, 'a 5 km blast is ' + a.small.wide + ' wide');
+    assert.ok(a.big.wide > a.small.wide * 1.5, 'the radius still counts');
+    assert.deepEqual([a.small.target, a.big.target, a.plan.target], [false, false, true]);
+    await p.waitForTimeout(400);
+    assert.notEqual((await look()).big.html, a.big.html, 'the shock wave runs');
+    await p.evaluate(() => {
+      delete S.intel;
+      save();
+    });
+  });
   await t.test('all the field tools draw', async () => {
     for (const n of await p.evaluate(() => Object.keys(TOOL_THEME))) assert.ok(n);
     await p.evaluate(() => {
