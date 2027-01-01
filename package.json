@@ -1,7 +1,7 @@
 {
   "name": "mutce",
   "version": "1.0.0",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "description": "MUTcE: a BattleTech campaign tracker. One source, three versions: single-user page, LAN table, online table.",
   "engines": { "node": ">=18" },

@@ -178,5 +178,5 @@ Star and planet data comes from [MegaMek Data](https://github.com/MegaMek/mm-dat
 The worlds of Sol are laid out by public maps: NASA/JPL/USGS mosaics as packed in ESA's [planetary-coverage](https://pypi.org/project/planetary-coverage/) (Copyright (c) 2020-2025, Osuna / CNRS / Nantes Université / ESA / CNES, BSD 3-Clause), NASA's Blue Marble, Natural Earth, and the MOLA shape model of Mars (NASA/GSFC). Mars and Venus follow the BattleTech survey values, so Mars has its seas.
 
 ## Licence
-The code is free under the MIT License (`LICENSE`): use it, change it, share it, and leave the notice with the link to
-[MUTcE](https://github.com/CoathangerMD/MUTcE) in. The star and planet data keeps its own licence, CC BY-NC-SA 4.0: with credit, under the same licence, not for money.
+Free for any noncommercial use, under the PolyForm Noncommercial License 1.0.0 (`LICENSE`): use it, change it, share it, keep the "Required Notice" line
+with the link to [MUTcE](https://github.com/CoathangerMD/MUTcE), and do not make money with it. The star and planet data is under CC BY-NC-SA 4.0.

@@ -1,7 +1,8 @@
 'use strict';
 // Built from src/server/lan.js and src/server/rules/ by build.js. Make changes there, or the next build undoes them.
 // Mercenary Unit Threat & Capability Evaluation: LAN table server.
-// https://github.com/CoathangerMD/MUTcE, MIT License, (c) 2026 CoathangerMD
+// Required Notice: Copyright (c) 2026 CoathangerMD (https://github.com/CoathangerMD/MUTcE)
+// Free for any noncommercial use: https://polyformproject.org/licenses/noncommercial/1.0.0
 // One GM and up to eight players share one campaign. No dependencies, Node 16 or newer.
 const http = require('http');
 const fs = require('fs');

@@ -111,3 +111,18 @@ test('private build: own files win, nothing lands in the repository, and a folde
   assert.ok(String(build().solo) === pages.solo);
   assert.throws(() => buildPrivate(ROOT), /outside this repository/);
 });
+
+test('the licence and its notice go along with everything people download', () => {
+  const line = 'Required Notice: Copyright (c) 2026 CoathangerMD (https://github.com/CoathangerMD/MUTcE)',
+    zipped = unzip(fs.readFileSync(path.join(ROOT, 'mutce-lan.zip')));
+  assert.equal(read('LICENSE'), read('lan/LICENSE'));
+  assert.match(read('LICENSE'), /PolyForm Noncommercial License 1\.0\.0/);
+  for (const [name, s] of [
+    ['LICENSE', read('LICENSE')],
+    ['index.html', read('index.html')],
+    ['lan/index.html', read('lan/index.html')],
+    ['lan/server.js', read('lan/server.js')],
+    ['zip', zipped['lan/LICENSE'].toString()]
+  ])
+    assert.ok(s.includes(line), name);
+});
