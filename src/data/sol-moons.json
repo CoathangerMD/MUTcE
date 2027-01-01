@@ -1,0 +1,9 @@
+{
+"Terra":{"R":6371,"m":[["Luna",1737.4,384400]],"t":"1 confirmed"},
+"Mars":{"R":3389.5,"m":[["Phobos",11.3,9376],["Deimos",6.2,23463]],"t":"2 confirmed"},
+"Jupiter":{"R":69911,"m":[["Metis",21.5,128000],["Adrastea",8.2,129000],["Amalthea",83.5,181366],["Thebe",49.3,221889],["Io",1821.3,421700],["Europa",1560.8,670900],["Ganymede",2634.1,1070400],["Callisto",2410.3,1882700],["Himalia",69.8,11439000]],"t":"115 confirmed (April 2026), 57 of them named","total":115},
+"Saturn":{"R":58232,"m":[["Prometheus",43.1,139400],["Pandora",40.7,141700],["Epimetheus",58.1,151400],["Janus",89.5,151500],["Mimas",198.2,186000],["Enceladus",252.1,238400],["Tethys",531.1,295000],["Dione",561.4,377700],["Rhea",763.8,527200],["Titan",2574.7,1221900],["Hyperion",135,1481500],["Iapetus",734.3,3561700],["Phoebe",106.5,12929400]],"t":"293 confirmed (June 2026)","total":293},
+"Uranus":{"R":25362,"m":[["Puck",81,86004],["Miranda",235.8,129846],["Ariel",578.9,190929],["Umbriel",582.4,265986],["Titania",788.4,436298],["Oberon",761.4,583511]],"t":"29 confirmed","total":29},
+"Neptune":{"R":24622,"m":[["Despina",75,52526],["Galatea",88,61953],["Larissa",97,73548],["Proteus",210,117647],["Triton",1352.6,354758],["Nereid",170,5513782]],"t":"16 confirmed (February 2024)","total":16},
+"Pluto":{"R":1188.3,"m":[["Charon",606,19591],["Styx",5,42656],["Nix",19.5,48694],["Kerberos",6,57783],["Hydra",20,64738]],"t":"5 confirmed","total":5}
+}

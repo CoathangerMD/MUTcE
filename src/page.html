@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!-- MUTcE, https://github.com/CoathangerMD/MUTcE. Code: MIT License, (c) 2026 CoathangerMD. Star and planet data: CC BY-NC-SA 4.0, see the README. -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1514">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mercenary Unit Threat & Capability Evaluation</title>
+<!--@if lan-->
+<!--@include src/html/lan-half-page.html-->
+<!--@end-->
+<style>
+<!--@include src/css/base.css-->
+<!--@include src/css/fire-control.css-->
+<!--@include src/css/atlas-route.css-->
+<!--@include src/css/atlas-extras.css-->
+<!--@include src/css/mission-audio.css-->
+</style>
+</head>
+<body>
+<div class="masthead"><div class="mh-strip"></div>
+<div class="mh-body">
+<svg class="mh-emblem" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="#35c9b0" stroke-width="2"/><circle cx="32" cy="32" r="22" fill="none" stroke="#35c9b0" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/><path d="M32 1v5M32 58v5M1 32h5M58 32h5" stroke="#7fe3c0" stroke-width="2" stroke-linecap="round"/><ellipse cx="32" cy="32" rx="9" ry="17" fill="none" stroke="#7fe3c0" stroke-width="1.4"/><ellipse cx="32" cy="32" rx="17" ry="7" fill="none" stroke="#7fe3c0" stroke-width="1.4"/><path d="M32 15v34M15 32h34" stroke="#7fe3c0" stroke-width="1" opacity=".6"/><g class="orb"><circle cx="32" cy="3" r="3" fill="#ffd34d"/></g></svg>
+<div class="mh-text"><div class="mh-over">COMSTAR · ROM THREAT ASSESSMENT DIVISION</div><h1>Mercenary Unit Threat &amp; Capability Evaluation</h1><div id="fileref" class="fileref"></div></div>
+<div class="mh-status"><div><span class="dot"></span>HPG LINK: ESTABLISHED</div><div>CHANNEL: SECURE · ENCRYPTED</div><div>CLEARANCE: AUTHORIZED ONLY</div></div>
+</div>
+<div class="eyes">COMSTAR EYES ONLY — UNAUTHORIZED ACCESS PROHIBITED.</div></div>
+<header><nav id="tabs" class="row"></nav><span style="flex:1"></span><button id="exp" class="csbtn" title="Save all records to an archive file">Archive records</button><button id="impb" class="csbtn" title="Restore records from an archive file">Restore records</button><input type="file" id="imp" accept=".json,application/json" hidden><span id="hm" class="hint" role="status"></span></header>
+<!--@if lan-->
+<div id="tablebar" hidden></div>
+<!--@end-->
+<main id="app"></main>
+<details id="bkd"><summary>Records archive &amp; restoration (text)</summary>
+<p>Copy this text and keep it in a secure archive. To restore, paste archived text here and press Restore. Mission audio is not in the text; “Archive records” makes a file that holds it.</p>
+<textarea id="bk" rows="4" aria-label="Backup data"></textarea>
+<div class="row" style="margin-top:6px"><button id="bkc">Copy archive text</button><button id="bkl">Restore from pasted text</button><span id="bkm"></span></div>
+</details>
+<div id="rst" class="sec cs" style="margin-top:16px"><h2><span class="no">⚠</span>Records purge</h2><div class="row"><div style="flex:1;min-width:200px" class="hint">Permanently erase every personnel file, ledger entry, mission record, unit record and inventory held at this terminal, and open a fresh file.</div><button id="rstb" class="rstbtn">INITIATE FILE PURGE…</button></div></div>
+<!-- version log -->
+<!--@if solo-->
+/*@data src/html/version-log-solo.html*/
+<!--@else-->
+/*@data src/html/version-log-lan.html*/
+<!--@end-->
+<!-- end of version log -->
+<div id="irm" class="modal" hidden><div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="irh" aria-describedby="ird"><div class="mh-strip"></div>
+<div class="mbody"><div class="mh-over">COMSTAR · ROM THREAT ASSESSMENT DIVISION</div>
+<h2 id="irh">⚠ Authorize record restoration?</h2>
+<p id="ird"></p>
+<p class="mhint">Recommended: archive the current records (export) before authorizing.</p>
+<div class="row" style="justify-content:flex-end"><button id="irx">Abort</button><button id="ire">Archive current records first</button><button id="iry" class="rstbtn rstgo">Authorize restoration</button></div></div></div></div>
+<div id="rsm" class="modal" hidden><div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="rsh" aria-describedby="rsd"><div class="mh-strip"></div>
+<div class="mbody"><div class="mh-over">COMSTAR · ROM THREAT ASSESSMENT DIVISION</div>
+<h2 id="rsh">⚠ Authorize file purge?</h2>
+<p id="rsd">Authorization will permanently erase all personnel files, combat ledgers, mission records, unit records and inventory held at this terminal. <b>This action cannot be reversed.</b> No archive copy exists unless one is made first.</p>
+<p class="mhint">Recommended: archive the records (export) before authorizing.</p>
+<div class="row" style="justify-content:flex-end"><button id="rsx">Abort</button><button id="rse">Archive records first</button><button id="rsy" class="rstbtn rstgo">Authorize purge</button></div></div></div></div>
+<!--@if solo-->
+<div id="feedbar"></div>
+<!--@else-->
+<div id="feedbar" hidden></div>
+<div id="joinm" class="modal" hidden><div class="jbox" role="dialog" aria-modal="true" aria-labelledby="joinh"><div class="mh-strip"></div><div class="mbody" id="joinb"></div></div></div>
+<div id="seatm" class="modal" hidden><div class="jbox" role="dialog" aria-modal="true" aria-labelledby="seath"><div class="mh-strip"></div><div class="mbody" id="seatb"></div></div></div>
+<div id="bkup" class="modal" hidden><div class="jbox" role="dialog" aria-modal="true" aria-labelledby="bkuph"><div class="mh-strip"></div><div class="mbody" id="bkupb"></div></div></div>
+<div id="popm" class="modal" hidden><div class="jbox" role="dialog" aria-modal="true" aria-labelledby="poph"><div class="mh-strip"></div><div class="mbody" id="popb"></div></div></div>
+<!--@end-->
+<!-- The planets, most of this page. Kept as data: the browser does not have to read it as a program, and the atlas takes it up when it is needed. -->
+<script type="application/json" id="planet-data">/*@data src/data/planets.json*/</script>
+<script>
+<!--@include src/js/core/state.js-->
+<!--@include src/js/core/helpers.js-->
+<!--@include src/js/core/tabs.js-->
+<!--@include src/js/pilots/missing-and-casualties.js-->
+<!--@include src/js/pilots/roster.js-->
+<!--@include src/js/missions/operations.js-->
+<!--@include src/js/missions/audio.js-->
+<!--@include src/js/missions/mission-sheet.js-->
+<!--@include src/js/pilots/pictures.js-->
+<!--@include src/js/pilots/lethality.js-->
+<!--@include src/js/pilots/record.js-->
+<!--@include src/js/company/ledger.js-->
+<!--@include src/js/company/dossier.js-->
+<!--@include src/js/tools/dice.js-->
+<!--@include src/js/tools/fire-control-physical.js-->
+<!--@include src/js/tools/punch-kick-psr.js-->
+<!--@include src/js/tools/fire-control.js-->
+<!--@include src/js/tools/hit-location.js-->
+<!--@include src/js/tools/cluster.js-->
+<!--@include src/js/core/import-export.js-->
+<!--@include src/js/core/redraw.js-->
+// The star atlas keeps its names to itself: everything up to mount.js is one function.
+const MAKE_ATLAS = () => {
+<!--@include src/js/atlas/systems.js-->
+<!--@include src/js/atlas/planets-hand-made.js-->
+<!--@include src/js/atlas/map-pictures.js-->
+<!--@include src/js/atlas/sol-worlds.js-->
+<!--@include src/js/atlas/lumps.js-->
+<!--@include src/js/atlas/small-globes.js-->
+<!--@include src/js/atlas/planet-surfaces.js-->
+<!--@include src/js/atlas/secret-systems.js-->
+(() => {
+<!--@include src/js/atlas/survey-notes.js-->
+<!--@include src/js/atlas/planet-generator.js-->
+<!--@include src/js/atlas/sol.js-->
+})();
+<!--@include src/js/atlas/view-state.js-->
+<!--@include src/js/atlas/ownership.js-->
+<!--@include src/js/atlas/intel-hooks.js-->
+<!--@include src/js/atlas/navigation.js-->
+<!--@include src/js/atlas/clan-border.js-->
+<!--@include src/js/atlas/nebulae.js-->
+<!--@include src/js/atlas/jump-routes.js-->
+<!--@include src/js/atlas/sector-chart.js-->
+<!--@include src/js/atlas/planet-data.js-->
+<!--@include src/js/atlas/era-bar.js-->
+<!--@include src/js/atlas/timeline.js-->
+<!--@include src/js/atlas/multiple-stars.js-->
+<!--@include src/js/atlas/stations.js-->
+<!--@include src/js/atlas/system-view.js-->
+<!--@include src/js/atlas/station-pictures.js-->
+<!--@include src/js/atlas/planet-view.js-->
+<!--@include src/js/atlas/mission-groups.js-->
+<!--@include src/js/atlas/side-panel.js-->
+<!--@include src/js/atlas/mission-links.js-->
+<!--@include src/js/atlas/mount.js-->
+};
+<!--@include src/js/atlas/on-demand.js-->
+<!--@if solo-->
+render();feedRender();
+</script>
+<script>
+// Compact Field Tools for the MUTcE LAN table, from the "streamlined tools" build. Built into this page. Use the "Compact tools: on/off" button in Field Tools to switch.
+<!--@include lan/compact-tools.js 3-->
+
+</script>
+<script>
+<!--@include src/js/solo/postings-store.js-->
+</script>
+<script>
+<!--@include lan/sidejobs.js-->
+
+</script>
+<script>
+<!--@include src/js/solo/postings-seat.js-->
+</script>
+<!--@else-->
+<!--@include src/js/lan/sync.js-->
+<!--@include src/js/lan/live-link.js-->
+<!--@include src/js/lan/export.js-->
+<!--@include src/js/lan/leave.js-->
+<!--@include src/js/lan/table-bar.js-->
+<!--@include src/js/lan/chat-and-rolls.js-->
+<!--@include src/js/lan/player-locks.js-->
+<!--@include src/js/lan/seats.js-->
+<!--@include src/js/lan/sign-in.js-->
+<!--@include src/js/lan/away.js-->
+<!--@include src/js/lan/screen-hum.js-->
+<!--@include src/js/lan/backups.js-->
+<!--@include src/js/lan/pop-ups.js-->
+</script>
+<!--@end-->
+<!-- ===== intel ===== -->
+<script>
+<!--@include src/js/intel/intel.js-->
+</script>
+<!-- ===== end of intel ===== -->
+<!--@if lan-->
+<script>window.__whole=!!(window.PLANETS||document.getElementById('planet-data'));if(window.__whole)try{sessionStorage.removeItem('mutceHalf')}catch(e){}</script>
+<!--@end-->
+</body>
+</html>

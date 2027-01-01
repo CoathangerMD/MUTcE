@@ -1,0 +1,6 @@
+<script>/* A page cut off on its way here is half a page that does nothing. It fetches itself again once no more of it has come for a good while. */
+(function(){var t0=Date.now(),at=t0,seen=-1,t=setInterval(function(){if(window.__whole){clearInterval(t);return}
+var e=document.getElementsByTagName('script'),q=e[e.length-1],n=document.getElementsByTagName('*').length+(q&&q.lastChild?q.lastChild.length:0),now=Date.now();if(n!==seen){seen=n;at=now}
+if(document.readyState!=='complete'&&now-at<Math.max(12000,1.5*(at-t0)))return;clearInterval(t);var c=0;try{c=+sessionStorage.getItem('mutceHalf')||0;sessionStorage.setItem('mutceHalf',c+1)}catch(x){c=9}
+if(c<4){location.reload();return}
+var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;left:0;right:0;top:0;bottom:0;z-index:99999;background:#06120e;color:#cfeee3;font:16px/1.5 monospace;padding:24px';d.textContent='The page did not arrive whole. Check your connection, then reload.';(document.body||document.documentElement).appendChild(d)},1000)})()</script>

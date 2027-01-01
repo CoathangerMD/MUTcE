@@ -1,0 +1,339 @@
+.jbox {
+  background: #06120e;
+  border: 2px solid #35c9b0;
+  border-radius: 12px;
+  max-width: 460px;
+  width: 100%;
+  max-height: 92vh;
+  overflow: auto;
+  color: #cfeee3;
+  box-shadow: 0 0 24px rgba(53, 201, 176, 0.3);
+}
+.jbox .mbody {
+  padding: 14px 18px 18px;
+}
+.jbox h2 {
+  margin: 6px 0 8px;
+  font:
+    800 18px ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7fe3c0;
+}
+.jbox h3 {
+  margin: 16px 0 6px;
+  font:
+    700 12px ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7fe3c0;
+}
+.jbox p {
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+.jbox .err {
+  color: #ff6b6b;
+}
+.jbox input,
+.jbox select {
+  width: 100%;
+  box-sizing: border-box;
+  background: #0b1f19;
+  color: #cfeee3;
+  border: 1px solid #1f6f5f;
+  border-radius: 6px;
+  padding: 9px;
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+.jbox button {
+  background: #0b2a22;
+  color: #cfeee3;
+  border: 1px solid #35c9b0;
+  border-radius: 6px;
+  padding: 9px 12px;
+  font-size: 15px;
+  cursor: pointer;
+  margin: 0 6px 6px 0;
+}
+.jbox button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.jbox .seatrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #134b40;
+}
+.jbox .seatrow > b {
+  flex: 1 1 100px;
+}
+.jbox .seatrow select {
+  flex: 2 1 160px;
+  width: auto;
+  margin: 0;
+}
+/* ---- terminal sign-in (ComStar ROM secure terminal) ---- */
+#joinm.term {
+  background: #0f1514;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#joinm.term::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.26) 2px,
+    rgba(0, 0, 0, 0.26) 3px
+  );
+  background-size: 100% 96px;
+}
+#joinm.term .jbox {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  max-width: 560px;
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+  color: #e6efe9;
+  font-family: ui-monospace, Menlo, Consolas, 'Liberation Mono', monospace;
+  padding: max(18px, env(safe-area-inset-top)) 18px max(40px, env(safe-area-inset-bottom)) 18px;
+  box-sizing: border-box;
+  margin: 0 auto;
+}
+#joinm.term .mh-strip {
+  display: none;
+}
+#joinm.term .mbody {
+  padding: 0;
+}
+#joinm.term .t-banner {
+  margin: 6px 0 0;
+  color: #c9a227;
+  text-shadow: 0 0 10px rgba(201, 162, 39, 0.5);
+  font:
+    700 clamp(9px, 3.4vw, 16px)/1.1 ui-monospace,
+    Menlo,
+    Consolas,
+    'Liberation Mono',
+    monospace;
+  white-space: pre;
+  overflow: hidden;
+}
+#joinm.term h2.t-cover {
+  margin: 12px 0 4px;
+  font:
+    700 13px ui-monospace,
+    Menlo,
+    Consolas,
+    'Liberation Mono',
+    monospace;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #e6efe9;
+}
+#joinm.term .t-rule {
+  height: 1px;
+  background: #2b3d38;
+  font-size: 0;
+  overflow: hidden;
+  margin: 10px 0 0;
+}
+#joinm.term .t-console {
+  margin: 12px 0 0;
+  min-height: 9.6em;
+  color: #5fd0b0;
+  text-shadow: 0 0 8px rgba(95, 208, 176, 0.4);
+  font:
+    11px/1.8 ui-monospace,
+    Menlo,
+    Consolas,
+    'Liberation Mono',
+    monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+#joinm.term .t-cur {
+  display: inline-block;
+  width: 0.62em;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: #5fd0b0;
+  animation: tblink 1.04s steps(1, end) infinite;
+}
+@keyframes tblink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #joinm.term .t-cur {
+    animation: none;
+  }
+}
+#joinm.term .t-controls {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s;
+}
+#joinm.term .t-controls.on {
+  opacity: 1;
+  visibility: visible;
+}
+#joinm.term .t-label {
+  margin: 22px 0 6px;
+  color: #8fa59a;
+  font-size: 11px;
+}
+#joinm.term .t-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+#joinm.term .t-ps {
+  color: #5fd0b0;
+  text-shadow: 0 0 8px rgba(95, 208, 176, 0.4);
+  white-space: pre;
+  font-size: 14px;
+  padding-bottom: 9px;
+}
+#joinm.term .t-line input,
+#joinm.term .t-line select {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #2b3d38;
+  border-radius: 0;
+  color: #c9a227;
+  font:
+    16px ui-monospace,
+    Menlo,
+    Consolas,
+    'Liberation Mono',
+    monospace;
+  padding: 8px 6px;
+  margin: 0;
+  caret-color: #c9a227;
+  outline: none;
+}
+#joinm.term .t-line input::placeholder {
+  color: rgba(143, 165, 154, 0.45);
+}
+#joinm.term .t-line input:focus,
+#joinm.term .t-line select:focus {
+  border-bottom-color: #c9a227;
+  box-shadow: 0 1px 0 #c9a227;
+}
+#joinm.term .t-line select option {
+  background: #0f1514;
+  color: #e6efe9;
+}
+#joinm.term .t-line + .t-line {
+  margin-top: 4px;
+}
+#joinm.term .jbox button.t-row {
+  display: block;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-left: 3px solid rgba(201, 162, 39, 0.5);
+  border-radius: 0;
+  color: #c9a227;
+  font:
+    700 15px ui-monospace,
+    Menlo,
+    Consolas,
+    'Liberation Mono',
+    monospace;
+  text-shadow: 0 0 8px rgba(201, 162, 39, 0.5);
+  cursor: pointer;
+}
+#joinm.term .jbox button.t-row small {
+  display: block;
+  margin-top: 4px;
+  color: #8fa59a;
+  font-size: 11px;
+  font-weight: 400;
+  text-shadow: none;
+}
+#joinm.term .jbox button.t-row:hover,
+#joinm.term .jbox button.t-row:active {
+  background: rgba(201, 162, 39, 0.18);
+  border-left-color: #c9a227;
+}
+#joinm.term .jbox button.t-row:focus-visible {
+  outline: 2px solid #c9a227;
+  outline-offset: 2px;
+}
+#joinm.term .jbox button.t-row:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#joinm.term .t-err {
+  margin: 10px 0 0;
+  color: #f03c30;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+#joinm.term .t-foot {
+  margin-top: 8px;
+  color: #8fa59a;
+  font-size: 10px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+#joinm.term .jbox button.t-snd {
+  display: block;
+  margin: 20px 0 -22px;
+  padding: 13px 12px 13px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: #8fa59a;
+  font:
+    11px ui-monospace,
+    Menlo,
+    Consolas,
+    'Liberation Mono',
+    monospace;
+  text-align: left;
+  cursor: pointer;
+}
+#joinm.term .jbox button.t-snd:hover {
+  color: #c9a227;
+}
+#joinm.term .jbox button.t-snd:focus-visible {
+  outline: 2px solid #c9a227;
+  outline-offset: 2px;
+}
+#tablebar[hidden] {
+  display: none;
+}

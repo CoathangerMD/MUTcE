@@ -1,9 +1,10 @@
 // Compact Field Tools for the MUTcE LAN table, from the "streamlined tools" build. server.js adds this file to
 // the end of index.html when it serves the page. Use the "Compact tools: on/off" button in Field Tools to switch.
 // Does nothing if the page already has the compact tools built in.
-if (typeof ftRow === 'undefined') (() => {
-const css = document.createElement('style');
-css.textContent = `
+if (typeof ftRow === 'undefined')
+  (() => {
+    const css = document.createElement('style');
+    css.textContent = `
 .ft-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}.ft-row .subtabs{margin:0;flex:1 1 auto;gap:6px}.ft-row .subtab{font-size:17px;padding:3px 10px;border-width:1px;gap:6px}.ft-row .subtab .sc{font-size:10px;letter-spacing:.1em}
 .ft-badge{font:700 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;padding:5px 9px}
 .ft-det{margin:10px 0 0;color:var(--ink)}.ft-det>summary{cursor:pointer;font:700 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);padding:6px 0}.ft-det[open]>summary{margin-bottom:6px}
@@ -35,55 +36,252 @@ css.textContent = `
 .ft-c2 .dcard input[type=range]~*{display:none!important}.ft-c2 .dcard>div>.hint,.ft-c2 .dcard>div>span{font-size:12px}.ft-c2 .dcard>div:nth-child(5),.ft-c2 .dcard>div:nth-child(6){margin:0}.ft-c2 .dcard input[type=range]{height:14px}
 .ft-gp{display:none;margin:6px 0 0}.ft-c2 .ft-gp{display:flex}.ft-c2.ft-show-g .dcards>.dcard:nth-child(2),.ft-c2.ft-show-p .dcards>.dcard:nth-child(1){display:none}.ft-c2 .dcards{margin-top:6px}
 .ft-gp{display:flex!important;margin:6px 0 0}.ft-show-g .dcards>.dcard:nth-child(2),.ft-show-p .dcards>.dcard:nth-child(1){display:none!important}`;
-document.head.append(css);
+    document.head.append(css);
 
-/* ---- streamlined chrome around the original tools (keeps their visuals) ---- */
-const FT={card:'g',classic:false,mods:false,phys:false,all:false,compact:true};
-const FT_NEXT={dice:[['hit','Hit location →'],['rain','Cluster rolls →']],hit:[['rain','Cluster rolls →']],rain:[['hit','Hit location →']],psr:[['hit','Fall location →']]};
+    /* ---- streamlined chrome around the original tools (keeps their visuals) ---- */
+    const FT = { card: 'g', classic: false, mods: false, phys: false, all: false, compact: true };
+    const FT_NEXT = {
+      dice: [
+        ['hit', 'Hit location →'],
+        ['rain', 'Cluster rolls →']
+      ],
+      hit: [['rain', 'Cluster rolls →']],
+      rain: [['hit', 'Hit location →']],
+      psr: [['hit', 'Fall location →']]
+    };
 
-function ftCompact(d,on){
-  d.classList.toggle('ft-compact',on);
-  {const gs=[...d.querySelectorAll('.dgrid > div, .dgrid > div.ft-inter')],ter=gs.find(g=>{const x=g.querySelector(':scope > .dh');return x&&/^Terrain$/i.test(x.textContent)}),int=d.querySelector('.ft-inter')||gs.find(g=>{const x=g.querySelector(':scope > .dh');return x&&/^Intervening/i.test(x.textContent)}),grid=d.querySelector('.dgrid');
-   if(ter&&int){if(on){int.classList.add('ft-inter');ter.classList.add('ft-ter');ter.append(int);const pc=ter.querySelector(':scope > label.ck');if(pc)pc.classList.add('ft-part')}else{int.classList.remove('ft-inter');ter.classList.remove('ft-ter');grid.append(int);const pc=ter.querySelector(':scope > label.ck');if(pc)pc.classList.remove('ft-part')}}}
-  [...d.querySelectorAll('.dgrid > div'),...d.querySelectorAll('.ft-inter')].forEach(g=>{
-    const dh=g.querySelector(':scope > .dh'),name=dh?dh.textContent:'';
-    g.querySelectorAll(':scope > .seg button').forEach(b=>{
-      if(!b.dataset.full)b.dataset.full=b.textContent;
-      const full=b.dataset.full,m=full.match(/\(([+−-]?\d+)\)\s*$/);
-      if(on&&m){const val=m[1].replace('-','−');
-        if(/Intervening/i.test(name)){b.textContent=val.replace('+','');b.title=full;b.classList.add('ft-bub')}
-        else{b.textContent=full[0].toUpperCase()+' '+(val.startsWith('+')||val.startsWith('−')?val:'+'+val);b.title=full}}
-      else{b.textContent=full;b.removeAttribute('title');b.classList.remove('ft-bub')}})});
-}
-function ftTune(box,key){
-  const grid=box.querySelector('.dgrid'),s1=box.querySelector(':scope > .sec');
-  const keep=(d,k)=>{d.open=FT[k];d.addEventListener('toggle',()=>{FT[k]=d.open})};
-  if(key==='dice'&&grid&&s1){grid.querySelectorAll('p.hint').forEach(p=>{const sel=p.parentElement.querySelector('select');if(sel)sel.title=p.textContent;p.remove()});const kids=[...s1.children],mv=kids.slice(kids.indexOf(grid));
-    const d=h('details',{class:'ft-det'},h('summary',{textContent:'Modifiers · range, move, terrain, heat'}),...mv);keep(d,'mods');s1.append(d);const ctg=h('button',{type:'button',class:'ft-badge ft-ctg',textContent:'Compact: '+(FT.compact?'on':'off'),on:{click:()=>{FT.compact=!FT.compact;ctg.textContent='Compact: '+(FT.compact?'on':'off');ftCompact(d,FT.compact);box.classList.toggle('ft-c2',FT.compact);}}});d.querySelector('summary').after(ctg);ftCompact(d,FT.compact);box.classList.toggle('ft-c2',FT.compact);
-    const secs=[...box.querySelectorAll(':scope > .sec')].filter(s=>s!==s1&&!s.classList.contains('rl')).slice(1);
-    if(secs.length){const p=h('details',{class:'ft-det ft-phys'},h('summary',{textContent:'Physical attacks · DFA, charge'}));keep(p,'phys');secs[0].before(p);secs.forEach(s=>p.append(s))}}
-  const dc=key==='dice'?box.querySelector('.dcards'):null;
-  if(dc){const setGP=v=>{FT.card=v;[...dc.children].forEach((c,i)=>{c.hidden=(i===0)!==(v==='g')});box.classList.toggle('ft-show-g',v==='g');box.classList.toggle('ft-show-p',v==='p');bg.classList.toggle('on',v==='g');bp.classList.toggle('on',v==='p');bg.setAttribute('aria-pressed',String(v==='g'));bp.setAttribute('aria-pressed',String(v==='p'))};
-    const bg=h('button',{type:'button',textContent:'Gunnery',on:{click:()=>setGP('g')}}),bp=h('button',{type:'button',textContent:'Piloting',on:{click:()=>setGP('p')}});
-    const gpw=h('div',{class:'seg ft-gp',role:'group','aria-label':'Roll type'},bg,bp);dc.before(gpw);setGP(FT.card||'g')}
-  const rl=box.querySelector(':scope > .sec.rl');
-  if(rl){rl.classList.add('ft-rl');rl.classList.toggle('all',FT.all);rl.append(h('button',{type:'button',class:'ft-lm',textContent:FT.all?'SHOW LAST 3':'SHOW ALL',on:{click:()=>{FT.all=!FT.all;rl.classList.toggle('all',FT.all);rl.querySelector('.ft-lm').textContent=FT.all?'SHOW LAST 3':'SHOW ALL'}}}))}
-  const nx=FT_NEXT[key]||[];
-  if(nx.length)box.append(h('div',{class:'ft-next'},h('span',{class:'dh',textContent:'Next'}),...nx.map(([k,l])=>h('button',{type:'button',textContent:l,on:{click:()=>{S.tool=k;save();render();window.scrollTo({top:0})}}}))));
-  return box}
-function ftRow(sub){
-  const ed=edKey()==='core'?'2026 CORE':'TOTAL WARFARE';
-  const b=isPlayer()?h('span',{class:'rbadge',textContent:'RULES · '+ed}):h('button',{type:'button',class:'csbtn ft-badge',title:'GM: switch rules edition',textContent:'RULES · '+ed+' ⇄',on:{click:()=>{co().rules=edKey()==='core'?'tw':'core';save();render()}}});
-  return h('div',{class:'ft-row'},sub,b,h('button',{type:'button',class:'csbtn ft-badge',textContent:'Compact tools: on',title:'Switch to the full extended tools',on:{click:()=>{FT.classic=true;render()}}}))}
+    function ftCompact(d, on) {
+      d.classList.toggle('ft-compact', on);
+      {
+        const gs = [...d.querySelectorAll('.dgrid > div, .dgrid > div.ft-inter')],
+          ter = gs.find(g => {
+            const x = g.querySelector(':scope > .dh');
+            return x && /^Terrain$/i.test(x.textContent);
+          }),
+          int =
+            d.querySelector('.ft-inter') ||
+            gs.find(g => {
+              const x = g.querySelector(':scope > .dh');
+              return x && /^Intervening/i.test(x.textContent);
+            }),
+          grid = d.querySelector('.dgrid');
+        if (ter && int) {
+          if (on) {
+            int.classList.add('ft-inter');
+            ter.classList.add('ft-ter');
+            ter.append(int);
+            const pc = ter.querySelector(':scope > label.ck');
+            if (pc) pc.classList.add('ft-part');
+          } else {
+            int.classList.remove('ft-inter');
+            ter.classList.remove('ft-ter');
+            grid.append(int);
+            const pc = ter.querySelector(':scope > label.ck');
+            if (pc) pc.classList.remove('ft-part');
+          }
+        }
+      }
+      [...d.querySelectorAll('.dgrid > div'), ...d.querySelectorAll('.ft-inter')].forEach(g => {
+        const dh = g.querySelector(':scope > .dh'),
+          name = dh ? dh.textContent : '';
+        g.querySelectorAll(':scope > .seg button').forEach(b => {
+          if (!b.dataset.full) b.dataset.full = b.textContent;
+          const full = b.dataset.full,
+            m = full.match(/\(([+−-]?\d+)\)\s*$/);
+          if (on && m) {
+            const val = m[1].replace('-', '−');
+            if (/Intervening/i.test(name)) {
+              b.textContent = val.replace('+', '');
+              b.title = full;
+              b.classList.add('ft-bub');
+            } else {
+              b.textContent = full[0].toUpperCase() + ' ' + (val.startsWith('+') || val.startsWith('−') ? val : '+' + val);
+              b.title = full;
+            }
+          } else {
+            b.textContent = full;
+            b.removeAttribute('title');
+            b.classList.remove('ft-bub');
+          }
+        });
+      });
+    }
+    function ftTune(box, key) {
+      const grid = box.querySelector('.dgrid'),
+        s1 = box.querySelector(':scope > .sec');
+      const keep = (d, k) => {
+        d.open = FT[k];
+        d.addEventListener('toggle', () => {
+          FT[k] = d.open;
+        });
+      };
+      if (key === 'dice' && grid && s1) {
+        grid.querySelectorAll('p.hint').forEach(p => {
+          const sel = p.parentElement.querySelector('select');
+          if (sel) sel.title = p.textContent;
+          p.remove();
+        });
+        const kids = [...s1.children],
+          mv = kids.slice(kids.indexOf(grid));
+        const d = h('details', { class: 'ft-det' }, h('summary', { textContent: 'Modifiers · range, move, terrain, heat' }), ...mv);
+        keep(d, 'mods');
+        s1.append(d);
+        const ctg = h('button', {
+          type: 'button',
+          class: 'ft-badge ft-ctg',
+          textContent: 'Compact: ' + (FT.compact ? 'on' : 'off'),
+          on: {
+            click: () => {
+              FT.compact = !FT.compact;
+              ctg.textContent = 'Compact: ' + (FT.compact ? 'on' : 'off');
+              ftCompact(d, FT.compact);
+              box.classList.toggle('ft-c2', FT.compact);
+            }
+          }
+        });
+        d.querySelector('summary').after(ctg);
+        ftCompact(d, FT.compact);
+        box.classList.toggle('ft-c2', FT.compact);
+        const secs = [...box.querySelectorAll(':scope > .sec')].filter(s => s !== s1 && !s.classList.contains('rl')).slice(1);
+        if (secs.length) {
+          const p = h('details', { class: 'ft-det ft-phys' }, h('summary', { textContent: 'Physical attacks · DFA, charge' }));
+          keep(p, 'phys');
+          secs[0].before(p);
+          secs.forEach(s => p.append(s));
+        }
+      }
+      const dc = key === 'dice' ? box.querySelector('.dcards') : null;
+      if (dc) {
+        const setGP = v => {
+          FT.card = v;
+          [...dc.children].forEach((c, i) => {
+            c.hidden = (i === 0) !== (v === 'g');
+          });
+          box.classList.toggle('ft-show-g', v === 'g');
+          box.classList.toggle('ft-show-p', v === 'p');
+          bg.classList.toggle('on', v === 'g');
+          bp.classList.toggle('on', v === 'p');
+          bg.setAttribute('aria-pressed', String(v === 'g'));
+          bp.setAttribute('aria-pressed', String(v === 'p'));
+        };
+        const bg = h('button', { type: 'button', textContent: 'Gunnery', on: { click: () => setGP('g') } }),
+          bp = h('button', { type: 'button', textContent: 'Piloting', on: { click: () => setGP('p') } });
+        const gpw = h('div', { class: 'seg ft-gp', role: 'group', 'aria-label': 'Roll type' }, bg, bp);
+        dc.before(gpw);
+        setGP(FT.card || 'g');
+      }
+      const rl = box.querySelector(':scope > .sec.rl');
+      if (rl) {
+        rl.classList.add('ft-rl');
+        rl.classList.toggle('all', FT.all);
+        rl.append(
+          h('button', {
+            type: 'button',
+            class: 'ft-lm',
+            textContent: FT.all ? 'SHOW LAST 3' : 'SHOW ALL',
+            on: {
+              click: () => {
+                FT.all = !FT.all;
+                rl.classList.toggle('all', FT.all);
+                rl.querySelector('.ft-lm').textContent = FT.all ? 'SHOW LAST 3' : 'SHOW ALL';
+              }
+            }
+          })
+        );
+      }
+      const nx = FT_NEXT[key] || [];
+      if (nx.length)
+        box.append(
+          h(
+            'div',
+            { class: 'ft-next' },
+            h('span', { class: 'dh', textContent: 'Next' }),
+            ...nx.map(([k, l]) =>
+              h('button', {
+                type: 'button',
+                textContent: l,
+                on: {
+                  click: () => {
+                    S.tool = k;
+                    save();
+                    render();
+                    window.scrollTo({ top: 0 });
+                  }
+                }
+              })
+            )
+          )
+        );
+      return box;
+    }
+    function ftRow(sub) {
+      const ed = edKey() === 'core' ? '2026 CORE' : 'TOTAL WARFARE';
+      const b = isPlayer()
+        ? h('span', { class: 'rbadge', textContent: 'RULES · ' + ed })
+        : h('button', {
+            type: 'button',
+            class: 'csbtn ft-badge',
+            title: 'GM: switch rules edition',
+            textContent: 'RULES · ' + ed + ' ⇄',
+            on: {
+              click: () => {
+                co().rules = edKey() === 'core' ? 'tw' : 'core';
+                save();
+                render();
+              }
+            }
+          });
+      return h(
+        'div',
+        { class: 'ft-row' },
+        sub,
+        b,
+        h('button', {
+          type: 'button',
+          class: 'csbtn ft-badge',
+          textContent: 'Compact tools: on',
+          title: 'Switch to the full extended tools',
+          on: {
+            click: () => {
+              FT.classic = true;
+              render();
+            }
+          }
+        })
+      );
+    }
 
-// The page draws its normal tools first (rules bar, tool buttons, tool); this rearranges them.
-const draw = render;
-render = function () {
-  draw();
-  if (S.tab !== 'tools') return;
-  const app = $('#app'), [rules, sub, box] = app.children;
-  if (!box || !rules.classList.contains('rulesbar')) return;
-  if (FT.classic) { rules.before(h('div', { style: 'margin-bottom:8px' }, h('button', { type: 'button', class: 'csbtn', textContent: 'Compact tools: off', title: 'Switch to the compact tools', on: { click: () => { FT.classic = false; render() } } }))); return }
-  rules.remove(); box.before(ftRow(sub)); ftTune(box, S.tool);
-};
-})();
+    // The page draws its normal tools first (rules bar, tool buttons, tool); this rearranges them.
+    const draw = render;
+    render = function () {
+      draw();
+      if (S.tab !== 'tools') return;
+      const app = $('#app'),
+        [rules, sub, box] = app.children;
+      if (!box || !rules.classList.contains('rulesbar')) return;
+      if (FT.classic) {
+        rules.before(
+          h(
+            'div',
+            { style: 'margin-bottom:8px' },
+            h('button', {
+              type: 'button',
+              class: 'csbtn',
+              textContent: 'Compact tools: off',
+              title: 'Switch to the compact tools',
+              on: {
+                click: () => {
+                  FT.classic = false;
+                  render();
+                }
+              }
+            })
+          )
+        );
+        return;
+      }
+      rules.remove();
+      box.before(ftRow(sub));
+      ftTune(box, S.tool);
+    };
+  })();
